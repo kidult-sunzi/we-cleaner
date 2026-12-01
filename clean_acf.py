@@ -434,22 +434,35 @@ def analyse(text):
     return matches, all_subs, groups
 
 
+def as_keep(value):
+    """把「要保留的账号」归一化成集合。
+
+    兼容三种传法：单个账号字符串、账号列表/元组、集合。
+    老的命令行和测试传字符串，界面多选传列表，统一在这里收口。
+    """
+    if isinstance(value, str):
+        return {value} if value else set()
+    return set(value or ())
+
+
 def plan_ops(text, mine):
     """按真实判定统计：要整条删几条、只改归属值几条。
 
-    - 记录里的账号全是别人 → 整条删
-    - 记录里含自己、但还有别人 → 不删，只把归属值改成只剩自己
-    - 记录里只有自己 → 不动
+    mine 可以是单个账号，也可以是「要保留的账号集合」（多选）。
+    - 记录里一个保留账号都没有 → 整条删
+    - 记录里既有保留账号、又有别人 → 不删，只把归属值改成"只留其中要保留的"
+    - 记录里全是保留账号 → 原样不动（多选时 A,B 都保留，这条就不动）
     返回 (delete_count, rewrite_count)。
     """
+    keep = as_keep(mine)
     rm = rw = 0
     for m in BLOCK.finditer(text):
         ids = split_ids(m.group(1))
-        if mine in ids:
-            if len(ids) > 1:
-                rw += 1
-        else:
+        kept = [a for a in ids if a in keep]
+        if not kept:
             rm += 1
+        elif len(kept) != len(ids):
+            rw += 1
     return rm, rw
 
 
@@ -545,16 +558,19 @@ def print_accounts(text, meta):
 def preview(groups, order, mine, text):
     """打印计划。条数用 plan_ops 去重，不能把各账号列表长度相加——
     一条共享记录会同时出现在多个账号的列表里，相加会重复计数。"""
+    keep = as_keep(mine)
     rm, rw = plan_ops(text, mine)
-    print('\n  主账号: %s  →  保留 %d 条记录' % (mine, len(groups.get(mine, []))))
+    kept_total = sum(len(groups.get(a, [])) for a in keep)
+    print('\n  保留账号: %s  →  涉及 %d 条记录' %
+          (', '.join(sorted(keep)), kept_total))
     for a, r in groups.items():
-        if a == mine:
+        if a in keep:
             continue
         ids = [x[0] for x in r]
         print('  涉及 %s 的 %d 条: %s' % (a, len(ids), ', '.join(ids)[:300]))
-    print('  将整条删除 %d 条（账号全是别人的）。' % rm)
+    print('  将整条删除 %d 条（一个保留账号都没有）。' % rm)
     if rw:
-        print('  另有 %d 条是共享记录（含你自己），只把归属值改成只剩你，条目保留。' % rw)
+        print('  另有 %d 条是共享记录（含保留账号），只把归属值改成保留的那些，条目保留。' % rw)
     return rm
 
 
@@ -761,9 +777,10 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
     # 漏网条目（BLOCK 认不出的写法）只要涉及「不是自己」的账号就必须拦；
     # 只属于自己的畸形记录不拦，否则用户什么都干不了。
     unknown = []
+    keep = as_keep(mine)
     for v in unmatched_subscriptions(text):
         ids = split_ids(v)
-        if not ids or any(a != mine for a in ids):
+        if not ids or any(a not in keep for a in ids):
             unknown.append(v)
     if unknown:
         raise WriteRefused(
@@ -781,17 +798,21 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
 
     rewrites = []       # 共享记录：只改归属值，不删条目
 
+    keep = as_keep(mine)
+
     def repl(m):
         ids = split_ids(m.group(1))
-        if mine in ids:
-            if len(ids) == 1:
-                return m.group(0)          # 只有自己，原样不动
-            # 共享记录：把归属值改成只剩自己（别人的痕迹也就没了），条目本身保留
+        kept = [a for a in ids if a in keep]
+        if kept:
+            if len(kept) == len(ids):
+                return m.group(0)          # 全是保留账号，原样不动（含 A,B 都保留）
+            # 有保留账号、也有别人：只留下要保留的，条目本身保留
             blk = m.group(0)
             s = m.start(1) - m.start(0)
             e = m.end(1) - m.start(0)
             rewrites.append(list(ids))
-            return blk[:s] + mine + blk[e:]
+            # 保持记录里原来的账号顺序，只丢掉不要的
+            return blk[:s] + ','.join(kept) + blk[e:]
         removed.append(m.group(1))
         mm = re.match(r'\s*"(\d+)"', m.group(0))
         if mm:
@@ -840,7 +861,7 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
     left = set()
     for v in SUBSCRIBEDBY.findall(new):
         left.update(split_ids(v))
-    if left - {mine}:
+    if left - keep:
         raise WriteRefused(
             'residue',
             '改完之后仍然残留别的账号的条目，已中止。\n\n'
@@ -863,11 +884,134 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
 
     print('\n  已备份: %s' % backup)
     print('  已写入: %s' % path)
-    print('  结果: 删除 %d 条，保留 %d 条；剩余 subscribedby 全部为 %s；结构校验通过。' %
-          (len(removed), len(left), mine))
+    print('  结果: 删除 %d 条，保留 %d 条；剩余 subscribedby 全部属于 %s；结构校验通过。' %
+          (len(removed), len(left), ','.join(sorted(keep))))
     print('\n  接下来：启动 Steam，看 Steam\\logs\\workshop_log.txt 有没有把条目加回来；')
     print('  想还原: python clean_acf.py --restore --file "%s"' % path)
     return True
+
+
+def rebuild_installed(path, mine):
+    """重建「已装清单」，修复「文件还在、Steam 却反复重下」的故障。
+
+    故障特征（2026-11-30 真机复现确认）：
+        WorkshopItemsInstalled 是空的 {}，NeedsDownload=1，Details 有内容，
+        content\\431960 里壁纸文件还在。Steam 认为「订阅了一堆、一个都没装」→
+        全部排队重下，即使磁盘上已有文件。
+
+    修法：从 Details 逐条取 manifest/timeupdated，size 用磁盘目录实际大小，
+    重建 Installed 区块，NeedsDownload 归零。真机实测：改前下 1.08GB，改后下载停止。
+
+    安全约束（和 apply_changes 同一套）：
+      - Steam 必须完全退出；
+      - 原文件必须能被严格解析（坏文件不碰）；
+      - 只重建磁盘目录确实存在的条目，别人的账号不写进去；
+      - 写前备份、原子写、写后再解析校验；
+      - Details 一条都不动。
+
+    返回 (是否写入, 说明文字)。不抛异常给界面；内部错误转成 (False, 人话)。
+    """
+    if steam_running():
+        return False, ('Steam 还在运行，不能改这个文件。\n\n'
+                       '请先在托盘图标右键 →「退出」，确认 steam.exe 和\n'
+                       'steamwebhelper.exe 都没有了，再点一次。\n\n没有改动任何文件。')
+    try:
+        text, newline, bom = read_text(path)
+        root_before = parse_acf(text)          # 原文件必须合法
+        aw = root_before['AppWorkshop']
+        details = aw.get('WorkshopItemDetails')
+        if not isinstance(details, dict):
+            return False, '这个文件里没有订阅明细（WorkshopItemDetails），没法修。\n\n没有改动任何文件。'
+
+        # 防乱用：文件本来就是好的就不动它。
+        # 重建会把「磁盘没文件夹」的条目从已装清单里去掉，对好文件是帮倒忙。
+        ins_before = section_ids(root_before, 'WorkshopItemsInstalled')
+        if ins_before and str(aw.get('NeedsDownload', '0')) != '1':
+            return False, ('这个文件现在是正常的（已装清单 %d 条、不需要下载），\n'
+                           '不用修。乱用反而可能把原本正常的记录弄乱。\n\n'
+                           '只有在「壁纸文件还在、Steam 却一直重复下载」时才用这个修复。\n'
+                           '没有改动任何文件。' % len(ins_before))
+
+        # 多账号允许修复：重建只写 mine 的条目（下面循环里别人的直接跳过），
+        # 不会碰到其他账号的记录，也不会把它们标成"已装"。
+        # 曾经在这里做过多账号硬拦，2026-12-01 用户指出那是过度设计：
+        # 单选+选对账号本来就安全，一刀切禁掉会让正常需求无法使用。
+
+        items = []
+        skipped = []
+        for iid, detail in details.items():
+            if not str(iid).isdigit() or not isinstance(detail, dict):
+                continue
+            ids = split_ids(str(detail.get('subscribedby', '')))
+            if mine not in ids:                 # 别人的账号不写进已装清单
+                skipped.append((str(iid), '不是你的账号'))
+                continue
+            d = os.path.join(os.path.dirname(path), 'content', str(iid))
+            if not os.path.isdir(d):            # 磁盘没文件，补了也会重下
+                skipped.append((str(iid), '磁盘上没有这个文件夹'))
+                continue
+            manifest = str(detail.get('manifest', ''))
+            if not manifest.isdigit():
+                skipped.append((str(iid), '记录里没有 manifest'))
+                continue
+            items.append((str(iid), str(detail.get('timeupdated', '0')),
+                          manifest, dir_size(d)))
+
+        if not items:
+            return False, ('订阅记录里有条目，但硬盘上找不到对应的壁纸文件夹，\n'
+                           '这个修复帮不了你——它只能告诉 Steam「文件已经在」，\n'
+                           '文件真不在时，补了清单 Steam 校验后还是会下载。\n\n'
+                           '这属于正常的首次下载，让 Steam 下完就好。\n'
+                           '没有改动任何文件。')
+
+        block = '\n'.join(
+            '\t\t"%s"\n\t\t{\n\t\t\t"size"\t\t"%d"\n'
+            '\t\t\t"timeupdated"\t\t"%s"\n\t\t\t"manifest"\t\t"%s"\n\t\t}'
+            % (iid, size, tupd, manifest)
+            for iid, tupd, manifest, size in items)
+
+        pat = re.compile(r'("WorkshopItemsInstalled"\s*\{)(.*?)(\n\t\})', re.S)
+        if not pat.search(text):
+            return False, '找不到「已装清单」区块，文件结构可能变了。\n\n没有改动任何文件。'
+        new = pat.sub(lambda m: m.group(1) + '\n' + block + m.group(3), text, count=1)
+        # NeedsDownload 为 1 时归零；本来就是 0 也无害
+        new = re.sub(r'("NeedsDownload"\s*")1(")', r'\g<1>0\g<2>', new, count=1)
+
+        root_after = parse_acf(new)             # 改完必须还能解析
+        det_before = section_ids(root_before, 'WorkshopItemDetails')
+        det_after = section_ids(root_after, 'WorkshopItemDetails')
+        if det_after != det_before:             # Details 一条都不许变
+            raise ValueError('订阅明细被意外改动')
+        ins_after = section_ids(root_after, 'WorkshopItemsInstalled')
+        if ins_after != set(x[0] for x in items):
+            raise ValueError('已装清单和预期不一致')
+
+        stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+        backup = path + '.bak-rebuild-' + stamp
+        shutil.copy2(path, backup)
+        body = (new.replace('\r\n', '\n').replace('\n', newline)
+                if newline == '\r\n' else new)
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8-sig' if bom else 'utf-8', newline='') as f:
+            f.write(body)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+
+        msg = ('已重建已装清单 %d 条，NeedsDownload 已归零。\n'
+               '备份: %s\n' % (len(items), backup))
+        if skipped:
+            msg += '跳过 %d 条（%s）。\n' % (
+                len(skipped), ', '.join('%s:%s' % x for x in skipped[:3]))
+        msg += ('\n请启动 Steam，确认下载列表不再出现壁纸。\n'
+                '想撤销：点「还原备份acf文件」，选这份备份。')
+        return True, msg
+    except ValueError as e:
+        return False, ('这个文件结构有问题，工具不敢改（%s）。\n\n'
+                       '没有改动任何文件。' % e)
+    except Exception as e:
+        diag('REBUILD_INSTALLED failed: %r' % e)
+        return False, ('修复失败（%s）。\n\n没有改动任何文件。' % e)
 
 
 def do_restore(path):

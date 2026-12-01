@@ -28,9 +28,20 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
 .radio{width:19px;height:19px;border-radius:50%;border:2px solid #b9c5d3;flex:none;position:relative}
 .pick.on .radio{border-color:#2f7de1}
 .pick.on .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#2f7de1}
-.pick .who{font-size:15px;font-weight:700}
-.pick .sub{font-size:12px;color:#75839a;margin-top:3px}
+.pick .who{font-size:17px;font-weight:700}
+.pick .sub{font-size:13px;color:#75839a;margin-top:3px}
 .pick .right{margin-left:auto;text-align:right;font-size:12px;color:#8a97a8;line-height:1.7}
+/* 第一步标题：放大加粗，防止选错账号 */
+.step1-title{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step1-title h2{font-size:20px;color:#243449;font-weight:800;margin:0}
+.mode-switch{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;
+  font-size:13px;color:#5a6a7c;cursor:pointer;user-select:none;
+  border:1px solid #d9e1eb;background:#fff;border-radius:7px;padding:6px 10px}
+.mode-switch:hover{border-color:#2f7de1}
+.mode-switch b{color:#2f7de1}
+/* 多选时圆形单选变方形复选框 */
+.pick.multi .radio{border-radius:4px}
+.pick.multi.on .radio::after{border-radius:1px}
 /* 「最近登录」只是参考信息：中性灰，不用绿色，不暗示"该选这个" */
 .taginfo{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;
   margin-left:8px;vertical-align:2px;font-weight:400;background:#eef2f7;color:#6b7a8d}
@@ -118,7 +129,10 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
     </div>
 
     <div class="card">
-      <h2>第 1 步　选出要保留的账号</h2>
+      <div class="step1-title">
+        <h2>第 1 步　选出要保留的账号</h2>
+        <span class="mode-switch" id="modeSwitch" onclick="toggleMode()">当前：<b id="modeLabel">单选</b>　点此切换</span>
+      </div>
       <div class="choices" id="choices"></div>
       <div class="hint" id="pickHint">看昵称点一下就行，不用管那串数字。昵称来自本机 Steam 资料。</div>
     </div>
@@ -131,6 +145,9 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
     <div class="subrow">
       <button class="btn" disabled onclick="clearCache()">只清下载缓存</button>
       <button class="btn" disabled onclick="restore()">还原备份acf文件</button>
+    </div>
+    <div class="subrow">
+      <button class="btn" id="rebuildBtn" disabled onclick="rebuildInstalled()">修复重复下载</button>
     </div>
     <div id="bootTip" style="font-size:13px;color:#8a97a8;text-align:center;margin-top:8px">正在启动，按钮马上就能用…</div>
 
@@ -177,6 +194,7 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
 
 <script>
 var accList=[], chosen=null, busy=false, _cb=null, _resolve=null, st0=null;
+var multiMode=false, chosenSet={};   // 多选模式 + 选中的账号集合（key=账号尾号）
 function pyapi(){return (window.pywebview&&window.pywebview.api)?window.pywebview.api:null;}
 function withTimeout(job,ms){return new Promise(function(res,rej){
   var t=setTimeout(function(){res(null);},ms);
@@ -381,7 +399,9 @@ function render(st){
   accList=st.accounts||[];chosen=null;
   if(keep){for(var k=0;k<accList.length;k++){if(accList[k].tail===keep){chosen=k+1;break;}}}
   accList.forEach(function(a,i){
-    var el=document.createElement('div');el.className='pick'+(i+1===chosen?' on':'');el.dataset.idx=i+1;
+    var isOn=multiMode?!!chosenSet[a.tail]:(i+1===chosen);
+    var el=document.createElement('div');
+    el.className='pick'+(multiMode?' multi':'')+(isOn?' on':'');el.dataset.idx=i+1;
     el.onclick=function(){pick(el,i+1);};
     // 「最近登录」只是一条参考信息：不自动选、不锁定、不用绿色，不暗示该选它（约定 3.7）
     var tag=(st.known&&a.mine)?'<span class="taginfo">本机最近登录 · 仅供参考</span>':'';
@@ -394,7 +414,10 @@ function render(st){
   var ph=document.getElementById('pickHint');
   if(ph){
     var cn=esc(st.current_name||'这个账号');
-    if(st.known&&st.current_in_list)
+    if(multiMode){
+      ph.innerHTML='<b>多选模式：可以勾选多个要保留的账号</b>，没勾的账号记录会被清掉。'+
+        '拿不准就点右上角切回单选。';
+    }else if(st.known&&st.current_in_list)
       ph.innerHTML='工具看本机记录，最近登录的是「'+cn+'」，<b>仅供参考</b>。该保留哪个号由你决定，点一下选。';
     else if(st.known)
       ph.innerHTML='本机最近登录的「'+cn+'」在这里没有订阅记录。请自己点选要保留的账号。';
@@ -406,7 +429,35 @@ function render(st){
   renderBackups(st.backups);
   syncButtons();
 }
-function pick(el,i){document.querySelectorAll('.pick').forEach(function(x){x.classList.remove('on')});el.classList.add('on');chosen=i;syncButtons();}
+function pick(el,i){
+  var a=accList[i-1];if(!a)return;
+  if(multiMode){
+    if(chosenSet[a.tail]){delete chosenSet[a.tail];el.classList.remove('on');}
+    else{chosenSet[a.tail]=true;el.classList.add('on');}
+  }else{
+    document.querySelectorAll('.pick').forEach(function(x){x.classList.remove('on')});
+    el.classList.add('on');chosen=i;
+  }
+  syncButtons();
+}
+function toggleMode(){
+  multiMode=!multiMode;
+  document.getElementById('modeLabel').textContent=multiMode?'多选':'单选';
+  if(multiMode){
+    // 从单选切过来：把当前选中的带进集合
+    chosenSet={};
+    if(chosen&&accList[chosen-1])chosenSet[accList[chosen-1].tail]=true;
+  }else{
+    // 切回单选：若集合里不止一个，保留第一个，避免歧义
+    chosen=null;
+    for(var k=0;k<accList.length;k++){if(chosenSet[accList[k].tail]){chosen=k+1;break;}}
+  }
+  renderChoices();
+}
+// 切换模式后重绘：复用已经缓存的状态，不重新读文件
+function renderChoices(){
+  if(st0)render(st0);
+}
 function pushLines(lines){(lines||[]).forEach(function(l){log(l[0],l[1]||'');});}
 async function callApi(name,arg){
   // 最后一道闸：即使按钮被绕过，通道没就绪也绝不发起跨进程调用
@@ -446,23 +497,42 @@ async function startSteam(){
 }
 async function clean(){
   if(busy)return;
-  if(!chosen){info('先选一下','请先在上面点选要保留的账号。');return;}
-  var sel=accList[chosen-1],other=0;
-  accList.forEach(function(a,i){if(i+1!==chosen)other+=a.count;});
-  // 只提醒，不替用户改、不拦截：最近登录的是谁 ≠ 该保留谁（约定 3.7）
+  // 收集要保留的账号：单选传序号，多选传 ID 列表
+  var keepIdx=[],arg,deleteCount=0,keepCount=0,keepNames=[];
+  if(multiMode){
+    accList.forEach(function(a,i){
+      if(chosenSet[a.tail]){keepIdx.push(i+1);keepCount+=a.count;keepNames.push(a.name);}
+      else deleteCount+=a.count;
+    });
+    if(!keepIdx.length){info('先选一下','请在上面至少勾选一个要保留的账号。');return;}
+    arg=keepIdx;                       // 序号数组，后端按 order 取账号
+  }else{
+    if(!chosen){info('先选一下','请先在上面点选要保留的账号。');return;}
+    var sel=accList[chosen-1];
+    keepIdx=[chosen];keepCount=sel.count;keepNames=[sel.name];
+    accList.forEach(function(a,i){if(i+1!==chosen)deleteCount+=a.count;});
+    arg=chosen;
+  }
+  // 只提醒、不替用户改、不拦截：最近登录的是谁 ≠ 该保留谁（约定 3.7）
   var notice='';
-  if(st0&&st0.known&&st0.current_in_list&&sel&&!sel.mine){
-    notice='\n\n注意：你选的是「'+sel.name+'」，但本机最近登录的是「'+
+  var allMine=keepIdx.every(function(i){return accList[i-1]&&accList[i-1].mine;});
+  if(st0&&st0.known&&st0.current_in_list&&!allMine){
+    notice='\n\n注意：你选的账号里没有本机最近登录的「'+
       (st0.current_name||'另一个账号')+'」。\n'+
       '只有你能判断该保留哪个号，工具不会替你改。\n'+
       '拿不准就点「取消」，先去 Steam 看一眼登录的是哪个号。';
   }else if(st0&&!st0.known){
     notice='\n\n⚠ 工具认不出本机最近登录的是哪个号，请核对上面的名字。选错会把自己的记录删掉。';
   }
-  var ok=await ask('确认清理','将保留「'+sel.name+'」的 '+sel.count+' 条记录，\n删除其他账号的 '+other+' 条记录。'+
+  var names=keepNames.map(function(n){return '「'+n+'」';}).join('、');
+  var modeLine=multiMode?'（多选模式）':'';
+  var ok=await ask('确认清理'+modeLine,
+    '将保留：'+names+' 共 '+keepCount+' 条记录，\n'+
+    '删除其他账号的 '+deleteCount+' 条记录。\n'+
+    (multiMode?'多条记录里若同时有你要保留和不要的账号，会改成只留你要的，壁纸保留。\n':'')+
     notice+'\n\n会自动备份，随时可以还原。','开始清理');
   if(!ok)return;
-  setBusy(true);try{await callApi('clean',chosen);}finally{setBusy(false);}
+  setBusy(true);try{await callApi('clean',arg);}finally{setBusy(false);}
 }
 async function clearCache(){
   if(busy)return;
@@ -501,6 +571,25 @@ async function restore(){
   if(!ok)return;
   setBusy(true);try{await callApi('restore');}finally{setBusy(false);}
 }
+async function rebuildInstalled(){
+  if(busy)return;
+  if(multiMode){info('请切回单选','「修复重复下载」一次只修一个账号。\n请把右上角开关切回「单选」再点这个按钮。');return;}
+  if(!chosen){info('先选一下','请先在上面点选「要修哪个账号」，再点这个按钮。');return;}
+  var sel=accList[chosen-1];
+  var ok=await ask('修复重复下载',
+    '只对这一种情况有用：\n'+
+    '「'+sel.name+'」的壁纸文件都还在硬盘上，但 Steam 一直重复下载、下不完。\n\n'+
+    '做法：重建这个账号的「已装清单」，告诉 Steam 这些壁纸已经装好了。\n'+
+    '不会删任何壁纸、不会改订阅，别人的记录一个字不动；自动备份，能还原。\n\n'+
+    '重要：\n'+
+    '• 只把「'+sel.name+'」的 '+sel.count+' 张标成已安装，别的账号的记录一个字不动。\n'+
+    '• 请确认这个号就是正在重复下载的那个；选错了就取消，重新选。\n'+
+    '• 文件本来正常、或硬盘上没有对应壁纸文件，工具会拒绝，不会乱改。\n'+
+    '• 必须完全退出 Steam 才能修，修完启动 Steam 确认下载停了。\n\n'+
+    '确定继续吗？','继续修复');
+  if(!ok)return;
+  setBusy(true);try{await callApi('rebuild_installed',chosen);}finally{setBusy(false);}
+}
 var booted=false, apiReady=false;
 function bootOnce(){
   if(booted)return;booted=true;
@@ -516,7 +605,14 @@ function syncButtons(){
   // 通道没连上之前，任何按钮都不许点；连上后主按钮还要等选账号
   document.querySelectorAll('.subrow .btn').forEach(function(x){x.disabled=!apiReady||busy;});
   document.querySelectorAll('.orphbtn').forEach(function(x){x.disabled=!apiReady||busy;});
-  document.getElementById('mainBtn').disabled=(!apiReady||!chosen||busy);
+  var hasPick=multiMode?(Object.keys(chosenSet).length>0):!!chosen;
+  document.getElementById('mainBtn').disabled=(!apiReady||!hasPick||busy);
+  // 修复重复下载只能单选（针对某一个账号的壁纸），多选时禁用
+  var rb=document.getElementById('rebuildBtn');
+  if(rb){
+    rb.disabled=!apiReady||busy||multiMode||!chosen;
+    rb.title=multiMode?'请切回单选后再用「修复重复下载」':'';
+  }
   var tip=document.getElementById('bootTip');
   if(tip)tip.style.display=apiReady?'none':'';
 }

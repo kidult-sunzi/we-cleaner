@@ -493,8 +493,12 @@ class Api:
         if not self.acf or not self.order:
             return self._result(False, [['没找到配置文件或订阅记录', 'tip']], self._state(),
                                 error='没找到配置文件或订阅记录。')
+        # idx 可以是单个序号（单选），也可以是序号数组（多选，保留多个账号）
         try:
-            mine = self.order[int(idx) - 1]
+            if isinstance(idx, (list, tuple)):
+                keep_accounts = [self.order[int(i) - 1] for i in idx]
+            else:
+                keep_accounts = [self.order[int(idx) - 1]]
         except (ValueError, IndexError, TypeError):
             return self._result(False, [['请先选择账号', 'tip']], self._state(),
                                 error='请先在上面点选「你自己的账号」。')
@@ -510,7 +514,9 @@ class Api:
         except OSError:
             return self._result(False, [['配置文件读取失败', 'warn']], self._state(),
                                 error='配置文件读不出来，已停止。\n\n没有任何文件被改动。')
-        bad = core.unmatched_details(text, mine=mine)
+        # unmatched_details 的 mine 支持集合：多保留账号时，全属于保留账号的畸形记录不算读不懂
+        bad = [x for x in core.unmatched_details(text, mine=None)
+               if not set(core.split_ids(x[0])) <= set(keep_accounts)]
         if bad:
             # 运行日志要能当"诊断报告"截图发人：写清楚几条、长什么样、可能是什么原因。
             # 片段已由 core 打码，不含原样账号 ID。
@@ -532,17 +538,17 @@ class Api:
         _, _, g = core.analyse(text)
         # 条数要用 plan_ops 去重：一条共享记录会同时算进多个账号，
         # 把各账号列表长度相加会多算、导致和实际匹配数对不上而拒写。
-        n, n_shared = core.plan_ops(text, mine)
-        keep = len(g.get(mine, []))
+        n, n_shared = core.plan_ops(text, keep_accounts)
+        keep_count = sum(len(g.get(a, [])) for a in keep_accounts)
         if n == 0 and n_shared == 0:
             lines.append(['没有别的账号记录，已经是干净的', 'ok'])
             return self._result(True, lines, self._state(), done='没有别的账号记录，不用清理。')
         msg = '将删除其他账号 %d 条' % n
         if n_shared:
-            msg += '，另有 %d 条共享记录改成只留你' % n_shared
-        lines.append([msg + '，保留你的 %d 条' % keep, 'tip'])
+            msg += '，另有 %d 条共享记录改成只留你选的号' % n_shared
+        lines.append([msg + '，保留你的 %d 条' % keep_count, 'tip'])
         try:
-            ok = core.apply_changes(self.acf, text, nl, bom, mine, n, ask=False)
+            ok = core.apply_changes(self.acf, text, nl, bom, keep_accounts, n, ask=False)
         except core.WriteRefused as e:
             # 拒写必须原样告诉用户，不能糊成"校验没通过"，更不能当成功。
             # 以前日志只留第一行，用户截图帮不上忙；现在整段原因都进运行日志。
@@ -557,7 +563,7 @@ class Api:
             res = self._result(
                 True, lines, self._state(),
                 done='清理完成：删除 %d 条%s，保留 %d 条。\n备份已保存在配置文件旁边。'
-                     % (n, ('、共享记录改成只留你 %d 条' % n_shared) if n_shared else '', keep))
+                     % (n, ('、共享记录改成只留你选的号 %d 条' % n_shared) if n_shared else '', keep_count))
             # 前端见到 rules 就弹「清理后要注意什么」，而不是普通完成框
             res['rules'] = True
             return res
@@ -755,6 +761,38 @@ class Api:
                                 error='还原没有成功，具体原因写在下面的运行日志里。\n\n没有改动任何文件。')
         self._scan()
         return self._result(True, lines, self._state(), done='已还原上一次的配置文件备份。')
+
+    @safe
+    def rebuild_installed(self, idx):
+        """修「文件还在、Steam 却反复重下」：重建已装清单。
+
+        账号由用户明确选（和 clean 一样），绝不自动取当前登录号——
+        正在重复下载的很可能就是别人号，自动选会帮倒忙（约定 3.12）。
+        """
+        LOG.clear()
+        lines = []
+        if not self.acf or not self.order:
+            return self._result(False, [['没找到配置文件或订阅记录', 'tip']], self._state(),
+                                error='没找到配置文件或订阅记录。')
+        try:
+            mine = self.order[int(idx) - 1]
+        except (ValueError, IndexError, TypeError):
+            return self._result(False, [['请先选择账号', 'tip']], self._state(),
+                                error='请先在上面点选「要修哪个账号」，再点这个按钮。')
+        lines.append(['这个修复只处理「壁纸文件还在、却一直重复下载」的情况', 'tip'])
+        lines.append(['按你选的账号（尾号 %s）重建，不动别人的记录、不删壁纸' % self._tail(mine), 'dim'])
+        # 只提醒、不替用户决定：当前登录的是谁 ≠ 该修谁（约定 3.7 同源）
+        cur = self._current_account_id()
+        if cur and cur != mine:
+            lines.append(['提醒：本机最近登录的是另一个账号，你选的不是它', 'warn'])
+            lines.append(['如果正在下载的是那个号的壁纸，点错了；这功能不清理别人账号', 'tip'])
+        ok, msg = core.rebuild_installed(self.acf, mine)
+        lines += LOG.drain()
+        lines.append([msg, 'ok' if ok else 'warn'])
+        if not ok:
+            return self._result(False, lines, self._state(), error=msg)
+        self._scan()
+        return self._result(True, lines, self._state(), done=msg)
 
     # ---------- 启动握手 ----------
     @safe
@@ -1090,7 +1128,7 @@ def main():
     if smoke:
         # 无人值守验证打包产物：开窗 2 秒自动关，绕过 WebView2 偶发的 COM 清理卡死。
         def _smoke_close():
-            time.sleep(2)
+            time.sleep(4)      # 留够 JS 握手时间，冒烟日志里要能看到 HANDSHAKE ok
             diag('SMOKE closing')
             try:
                 window.destroy()
