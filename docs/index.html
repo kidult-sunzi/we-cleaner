@@ -42,135 +42,153 @@ summary{cursor:pointer;color:var(--blue);font-size:13.5px;margin-bottom:8px}
 .tbl td:first-child{color:var(--sub);width:110px}
 footer{text-align:center;font-size:12px;color:#9aa7b5;margin-top:28px;line-height:2}
 footer a{color:#8fa3ba}
+#langBtn{position:fixed;top:12px;right:14px;z-index:9;background:#fff;color:var(--sub);
+  border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer;
+  font-family:inherit;transition:.15s}
+#langBtn:hover{border-color:var(--blue);color:var(--blue)}
 </style>
 </head>
 <body>
+<button id="langBtn" type="button">EN</button>
 <div class="wrap">
 
   <header>
-    <h1>小红车清理工具</h1>
-    <div class="tag">登过别人的 Steam 号之后，硬盘少了几十 G，小红车里却看不见</div>
+    <h1 data-i18n="h1">小红车清理工具</h1>
+    <div class="tag" data-i18n="tag">登过别人的 Steam 号之后，硬盘少了几十 G，小红车里却看不见</div>
   </header>
 
   <div class="card">
-    <h2>下载</h2>
+    <h2 data-i18n="dl.h2">下载</h2>
     <a class="dl" href="https://github.com/kidult-sunzi/we-cleaner/releases/latest/download/we-cleaner.exe">
-      下载 we-cleaner.exe
-      <small>Windows 10 / 11 · 64 位 · 13 MB · 双击即用</small>
+      <span data-i18n="dl.btn">下载 we-cleaner.exe</span>
+      <small data-i18n="dl.sub">Windows 10 / 11 · 64 位 · 13 MB · 双击即用</small>
     </a>
     <div class="mirror">
-      <a href="https://wwbtf.lanzouw.com/b01i5zldej">蓝奏云备用（提取码 hifz）</a>
-      <a href="https://github.com/kidult-sunzi/we-cleaner/releases">历史版本</a>
-      <a href="https://github.com/kidult-sunzi/we-cleaner">源代码</a>
+      <a href="https://wwbtf.lanzouw.com/b01i5zldej" data-i18n="dl.lanzou">蓝奏云备用（提取码 hifz）</a>
+      <a href="https://github.com/kidult-sunzi/we-cleaner/releases" data-i18n="dl.ver">历史版本</a>
+      <a href="https://github.com/kidult-sunzi/we-cleaner" data-i18n="dl.src">源代码</a>
     </div>
     <div class="fileinfo" style="margin-top:10px">
-      <span>GitHub 打不开时用<b>蓝奏云备用</b>：输入提取码 <b>hifz</b>，只下载那个 <b>.exe</b> 文件；旁边的 <b>.sha256.txt</b> 是校验文件（记事本就能打开），不用下。不用登录、不用装客户端</span>
+      <span data-i18n="dl.tip">GitHub 打不开时用<b>蓝奏云备用</b>：输入提取码 <b>hifz</b>，只下载那个 <b>.exe</b> 文件；旁边的 <b>.sha256.txt</b> 是校验文件（记事本就能打开），不用下。不用登录、不用装客户端</span>
     </div>
     <div class="fileinfo">
-      <span>版本 <b>1.2.7</b></span>
-      <span>大小 <b>13.08 MB</b></span>
-      <span>更新 <b>2026-12-01</b></span>
-      <span>无需安装 Python</span>
+      <span data-i18n="info.ver">版本 <b>1.3.0</b></span>
+      <span data-i18n="info.size">大小 <b>13.08 MB</b></span>
+      <span data-i18n="info.date">更新 <b>2026-12-01</b></span>
+      <span data-i18n="info.py">无需安装 Python</span>
     </div>
-    <div class="hash">SHA256：dcbb16a3f60a1e0378576336d486f41632d8a75d3b79ad5dd9c43788cfe1543b</div>
+    <div class="hash">SHA256：fed40ff3022310f98bc73987ac112d59b3ea74383d01feafcf38e25b83be5300</div>
     <div class="warn" style="margin-top:14px">
-      <b>本工具永久免费，只认这两个下载地址</b>：本页上面的蓝色下载按钮，和蓝奏云那个固定文件夹（提取码 hifz）。
-      任何收费版本、付费群、代下载、别人转存的网盘都<b>不是本工具</b>——有人会把工具换个壳，里面装别的东西。<br>
-      <span style="font-size:12.5px;opacity:.85">想再多确认一层，可以自己算一下 SHA256 和上面这串对比：按 Win+R 输入 <code>cmd</code> 回车，
+      <span data-i18n="warn.free"><b>本工具永久免费，只认这两个下载地址</b>：本页上面的蓝色下载按钮，和蓝奏云那个固定文件夹（提取码 hifz）。
+      任何收费版本、付费群、代下载、别人转存的网盘都<b>不是本工具</b>——有人会把工具换个壳，里面装别的东西。</span><br>
+      <span style="font-size:12.5px;opacity:.85" data-i18n="warn.free2">想再多确认一层，可以自己算一下 SHA256 和上面这串对比：按 Win+R 输入 <code>cmd</code> 回车，
       执行 <code>certutil -hashfile we-cleaner.exe SHA256</code>。</span>
     </div>
   </div>
 
   <div class="card">
-    <h2>怎么用</h2>
+    <h2 data-i18n="use.h2">怎么用</h2>
     <ol class="steps">
-      <li>双击打开。Steam 正在运行的话，点一下「一键退出 Steam」——工具也会自动帮你退。</li>
-      <li>在上面点一下<b>要保留的账号</b>（显示昵称、壁纸数量、账号尾号；「本机最近登录」只是参考，由你自己判断）。</li>
-      <li>点蓝色按钮「一键清理」，确认一次。完成后可以点「一键启动 Steam」开回去。</li>
+      <li data-i18n="use.1">双击打开。Steam 正在运行的话，点一下「一键退出 Steam」——工具也会自动帮你退。</li>
+      <li data-i18n="use.2">在上面点一下<b>要保留的账号</b>（显示昵称、壁纸数量、账号尾号；「本机最近登录」只是参考，由你自己判断）。</li>
+      <li data-i18n="use.3">点蓝色按钮「一键清理」，确认一次。完成后可以点「一键启动 Steam」开回去。</li>
     </ol>
     <div class="warn" style="margin-top:12px">
-      <b>打开是白屏、什么都没有？</b> 这台电脑缺 <b>WebView2 运行库</b>（精简版系统、卸载过 Edge 的电脑常见）。
-      到微软官网下载安装 <b>WebView2 Runtime 常青版</b>，装完重新打开本工具即可。
-      <div style="margin-top:8px"><a href="https://developer.microsoft.com/microsoft-edge/webview2/" style="color:#8a5b00">微软官方下载页</a></div>
+      <span data-i18n="use.blank"><b>打开是白屏、什么都没有？</b> 这台电脑缺 <b>WebView2 运行库</b>（精简版系统、卸载过 Edge 的电脑常见）。
+      到微软官网下载安装 <b>WebView2 Runtime 常青版</b>，装完重新打开本工具即可。</span>
+      <div style="margin-top:8px"><a href="https://developer.microsoft.com/microsoft-edge/webview2/" style="color:#8a5b00" data-i18n="use.blanklink">微软官方下载页</a></div>
     </div>
     <div style="margin-top:10px;font-size:13px">
-      不想用工具、想自己手动处理？
-      <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/manual-fix.md">看这份手动解决教程</a>。
+      <span data-i18n="use.manual">不想用工具、想自己手动处理？</span>
+      <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/manual-fix.md" data-i18n="use.manuallink">看这份手动解决教程</a>。
     </div>
   </div>
 
   <div class="card">
-    <h2>硬盘里的空间去哪了</h2>
+    <h2 data-i18n="why.h2">硬盘里的空间去哪了</h2>
     <table class="tbl">
-      <tr><td>起因</td><td>这台电脑登过别人的 Steam 账号（代练、借号）。Steam 会把<b>这个账号订阅的创意工坊内容</b>也下载到本机</td></tr>
-      <tr><td>为什么看不见</td><td>小红车只显示<b>你当前登录账号</b>的订阅列表，别人的那些不在里面，所以软件里一切正常</td></tr>
-      <tr><td>为什么删了还有</td><td>订阅记录还留在 <code>appworkshop_431960.acf</code> 里。你把文件夹删掉，Steam 启动或校验时发现文件缺失，<b>又下一遍</b></td></tr>
-      <tr><td>所以要清什么</td><td>清的是<b>那条记录</b>，不是文件。记录没了，Steam 才不会继续下</td></tr>
+      <tr><td data-i18n="why.k1">起因</td><td data-i18n="why.v1">这台电脑登过别人的 Steam 账号（代练、借号）。Steam 会把<b>这个账号订阅的创意工坊内容</b>也下载到本机</td></tr>
+      <tr><td data-i18n="why.k2">为什么看不见</td><td data-i18n="why.v2">小红车只显示<b>你当前登录账号</b>的订阅列表，别人的那些不在里面，所以软件里一切正常</td></tr>
+      <tr><td data-i18n="why.k3">为什么删了还有</td><td data-i18n="why.v3">订阅记录还留在 <code>appworkshop_431960.acf</code> 里。你把文件夹删掉，Steam 启动或校验时发现文件缺失，<b>又下一遍</b></td></tr>
+      <tr><td data-i18n="why.k4">所以要清什么</td><td data-i18n="why.v4">清的是<b>那条记录</b>，不是文件。记录没了，Steam 才不会继续下</td></tr>
     </table>
-    <div style="font-size:13px;color:#6b7280;margin-top:8px">
+    <div style="font-size:13px;color:#6b7280;margin-top:8px" data-i18n="why.note">
       以后再登别人的号，还会再下一遍——到时候再点一次就行，这个工具不是一次性的。
     </div>
   </div>
 
   <div class="card">
-    <h2>官方也有个开关：它管什么、不管什么</h2>
-    <p style="margin-top:0">
-      Steam 2025 年给创意工坊加了个「不本地安装」的勾选：
+    <h2 data-i18n="off.h2">官方也有个开关：它管什么、不管什么</h2>
+    <p style="margin-top:0" data-i18n="off.p">
+      Steam 2023 年底给创意工坊加了个「不本地安装」的勾选：
       <b>库 → 右键 Wallpaper Engine → 属性 → 创意工坊 → 高级选项</b>，把不想要的条目取消勾选。
       能整批勾，也可以全选后一次取消。这是官方支持的做法，<b>自己的号用它就够了</b>。
     </p>
     <table class="tbl">
-      <tr><td>它能做到</td><td>把条目标记成「不本地安装」。之后你把它的文件删掉，Steam <b>不会自动下回来</b>；小红车界面里也看不到它</td></tr>
-      <tr><td>它做不到①</td><td><b>不会取消已经排队的下载</b>。实测：勾掉之后不取消限速，文件照样下完、照样装进 <code>content</code>（2026-12-01 本机验证）</td></tr>
-      <tr><td>它做不到②</td><td><b>不会释放已经占用的空间</b>。文件已经下好的，勾掉之后仍在硬盘上，得你自己删</td></tr>
-      <tr><td>它做不到③</td><td><b>只对当前登录的那个账号有效</b>。别人账号的订阅列表，你不登进去根本看不到</td></tr>
+      <tr><td data-i18n="off.k1">它能做到</td><td data-i18n="off.v1">把条目标记成「不本地安装」。之后你把它的文件删掉，Steam <b>不会自动下回来</b>；小红车界面里也看不到它</td></tr>
+      <tr><td data-i18n="off.k2">它做不到①</td><td data-i18n="off.v2"><b>不会取消已经排队的下载</b>。实测：勾掉之后不取消限速，文件照样下完、照样装进 <code>content</code>（2026-12-01 本机验证）</td></tr>
+      <tr><td data-i18n="off.k3">它做不到②</td><td data-i18n="off.v3"><b>不会释放已经占用的空间</b>。文件已经下好的，勾掉之后仍在硬盘上，得你自己删</td></tr>
+      <tr><td data-i18n="off.k4">它做不到③</td><td data-i18n="off.v4"><b>只对当前登录的那个账号有效</b>。别人账号的订阅列表，你不登进去根本看不到</td></tr>
     </table>
-    <div style="font-size:13px;color:#6b7280;margin-top:8px">
-      第三条正是这个工具存在的理由：<b>清理别人账号留下的东西，通常意味着你手里没有那个号的密码。</b>
-      借号、代练、朋友来家里登一次就走——列表在 Steam 里，账号却是登不进去的。
-      本工具不需要密码、不需要登录、不改云端，直接删掉本机的记录。
+    <div style="font-size:13px;color:#6b7280;margin-top:8px" data-i18n="off.note">
+      第三条是重点：官方开关只作用于<b>当前登录的那个账号</b>（可以批量勾选，这点它做得不差）。
+      但它不删已经下好的文件、不改本机记录，已经占掉的硬盘空间也不会还给你。
+      本工具补的正是这三块——把本机记录清掉，Steam 不再认为这些壁纸属于这台机器，不会再下，也不会再补回来。
     </div>
     <table class="tbl" style="margin-top:10px">
-      <tr><td>自己的号，只想少占硬盘</td><td><b>用官方开关</b>：勾一下就行，官方支持</td></tr>
-      <tr><td>别人账号留下的残留</td><td><b>用本工具</b>：不登那个号，直接删记录</td></tr>
-      <tr><td>已经把别人的壁纸下到硬盘了</td><td><b>用本工具</b>：记录删掉后，Steam 会延迟把文件一起清掉；官方勾选只会「不用」，空间照占</td></tr>
+      <tr><td data-i18n="off.m1k">自己的号，只想少占硬盘</td><td data-i18n="off.m1v"><b>用官方开关</b>：勾一下就行，官方支持</td></tr>
+      <tr><td data-i18n="off.m2k">别人账号留下的残留</td><td data-i18n="off.m2v"><b>用本工具</b>：不登那个号，直接删记录</td></tr>
+      <tr><td data-i18n="off.m3k">已经把别人的壁纸下到硬盘了</td><td data-i18n="off.m3v"><b>用本工具</b>：先清记录让它不再下载，再按界面提示打开文件夹自己删掉，空间才真正回来；官方勾选只有「不用」，文件照占</td></tr>
     </table>
   </div>
 
   <div class="card">
-    <h2>它会做什么、不会做什么</h2>
+    <h2 data-i18n="thr.h2">经常登别人的号？登录前先限速</h2>
+    <p style="margin-top:0" data-i18n="thr.p">第一次在这台电脑登录某个账号时，Steam <b>13 秒内</b>就开始下载它订阅的创意工坊内容（本机实测：11:54:30 登录，11:54:43 已经在拉文件）。官方没有「登录时不下载」的开关，所以只能压缩损失：</p>
+    <ol class="steps">
+      <li data-i18n="thr.1"><b>登录前</b>：设置 → 下载 → 把「限制带宽」拉到最低（比如 128 KB/s）</li>
+      <li data-i18n="thr.2"><b>登进去 30 秒内</b>：看一眼下载页，有创意工坊的内容就点暂停</li>
+      <li data-i18n="thr.3"><b>事后</b>：用本工具清掉记录，再自己删文件</li>
+    </ol>
+    <div class="warn" style="margin-top:12px" data-i18n="thr.warn">
+      本工具<b>不常驻后台、也不在登录瞬间拦截</b>：写配置要求 Steam 完全退出，而下载发生时 Steam 正开着。你能做的是打开工具时看一眼——如果还有没下完的内容，界面顶部会提醒你先去暂停。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="do.h2">它会做什么、不会做什么</h2>
     <table class="tbl">
-      <tr><td>会做</td><td>删掉 acf 里其他账号的订阅记录；列出累积的旧备份，打开文件夹由你自己删；打开下载缓存文件夹，由你自己删掉 431960</td></tr>
-      <tr><td>不会做</td><td>不删壁纸文件、不改云端订阅、不改 Steam 程序、不读取账号密码</td></tr>
-      <tr><td>网络</td><td><b>完全不联网</b>，没有上传，没有统计</td></tr>
-      <tr><td>安全网</td><td>每次修改前自动备份，界面上有「还原备份acf文件」随时回退</td></tr>
+      <tr><td data-i18n="do.k1">会做</td><td data-i18n="do.v1">删掉 acf 里其他账号的订阅记录（明细和已装清单一起删）；列出累积的旧备份，打开文件夹由你自己删；打开下载缓存文件夹，由你自己删掉 431960</td></tr>
+      <tr><td data-i18n="do.k2">不会做</td><td data-i18n="do.v2">不删壁纸文件、不改云端订阅、不改 Steam 程序、不读取账号密码</td></tr>
+      <tr><td data-i18n="do.k3">网络</td><td data-i18n="do.v3"><b>完全不联网</b>，没有上传，没有统计</td></tr>
+      <tr><td data-i18n="do.k4">安全网</td><td data-i18n="do.v4">每次修改前自动备份，界面上有「还原备份acf文件」随时回退</td></tr>
     </table>
   </div>
 
   <div class="card">
     <div class="warn">
-      <b>第一次打开可能被拦。</b> exe 没有代码签名，Windows 可能弹「已保护你的电脑」，杀软也可能误报。
+      <span data-i18n="blk.p"><b>第一次打开可能被拦。</b> exe 没有代码签名，Windows 可能弹「已保护你的电脑」，杀软也可能误报。
       点「更多信息 → 仍要运行」即可。点「前往删除旧备份」这类按钮打开文件夹时，
       部分安全软件可能因为「陌生程序调用资源管理器」弹一次拦截，选「允许」就行——
       <b>工具不删任何文件</b>，删除始终是你在窗口里按 Delete 完成的。
-      想核对文件是否被改动，比对上面的 SHA256。
-      <div style="margin-top:8px"><a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/false-positive.md" style="color:#8a5b00">详细说明</a></div>
+      想核对文件是否被改动，比对上面的 SHA256。</span>
+      <div style="margin-top:8px"><a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/false-positive.md" style="color:#8a5b00" data-i18n="blk.more">详细说明</a></div>
     </div>
   </div>
 
   <div class="card">
     <details>
-      <summary>它到底改了什么？（给懂的人看）</summary>
-      <p style="margin-top:8px">
+      <summary data-i18n="tech.sum">它到底改了什么？（给懂的人看）</summary>
+      <p style="margin-top:8px" data-i18n="tech.p1">
         只改 <code>SteamLibrary\steamapps\workshop\appworkshop_431960.acf</code> 里的
-        <code>WorkshopItemDetails</code> 条目：按 <code>subscribedby</code> 判断归属
-        （一个值里可能写了多个账号、用逗号分隔）。账号全是别人的整条删；
+        <code>WorkshopItemDetails</code> 和 <code>WorkshopItemsInstalled</code> 条目：按 <code>subscribedby</code> 判断归属
+        （一个值里可能写了多个账号、用逗号分隔）。账号全是别人的整条删，两张表同步；
         你和别人混在同一条里的，只把归属改成只剩你，条目不删。
         删除前后都用严格解析器重新读一遍
-        （括号必须配平、不能有多余符号），再核对「明细少了该少的、已装清单一条没动」，
+        （括号必须配平、不能有多余符号），再核对「明细和已装清单都少了该少的、其他条目一条没动」，
         任一项不符立即中止，文件不动。
       </p>
-      <p style="margin-top:8px">
+      <p style="margin-top:8px" data-i18n="tech.p2">
         清缓存这一步工具<b>不执行删除</b>：只打开 downloads 文件夹并选中 431960，
         由你自己在资源管理器里按 Delete。这样不会被 360 的反勒索规则当成
         「陌生程序批量删图片」，也避开了移动硬盘/网络盘上回收站不可用的问题。
@@ -179,14 +197,133 @@ footer a{color:#8fa3ba}
   </div>
 
   <footer>
-    第三方非官方工具，与 Valve / Wallpaper Engine 无关 · MIT 许可<br>
-    <a href="https://github.com/kidult-sunzi/we-cleaner">源码</a> ·
-    <a href="https://github.com/kidult-sunzi/we-cleaner/issues">反馈</a> ·
-    <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/false-positive.md">误报说明</a> ·
-    <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/manual-fix.md">手动解决教程</a> ·
-    <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/THIRD-PARTY-NOTICES.md">用到的组件</a>
+    <span data-i18n="ft.p">第三方非官方工具，与 Valve / Wallpaper Engine 无关 · MIT 许可</span><br>
+    <a href="https://github.com/kidult-sunzi/we-cleaner" data-i18n="ft.src">源码</a> ·
+    <a href="https://github.com/kidult-sunzi/we-cleaner/issues" data-i18n="ft.fb">反馈</a> ·
+    <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/false-positive.md" data-i18n="ft.fp">误报说明</a> ·
+    <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/docs/manual-fix.md" data-i18n="ft.manual">手动解决教程</a> ·
+    <a href="https://github.com/kidult-sunzi/we-cleaner/blob/main/THIRD-PARTY-NOTICES.md" data-i18n="ft.third">用到的组件</a>
   </footer>
 
 </div>
+<script>
+(function () {
+  var EN = {
+    'h1': 'WE Cleaner',
+    'tag': 'After someone else\u2019s Steam account was used here, tens of GB vanished \u2014 and Wallpaper Engine shows nothing',
+    'dl.h2': 'Download',
+    'dl.btn': 'Download we-cleaner.exe',
+    'dl.sub': 'Windows 10 / 11 \u00b7 64-bit \u00b7 13 MB \u00b7 just run it',
+    'dl.lanzou': 'Lanzou Cloud mirror (passcode hifz)',
+    'dl.ver': 'All releases',
+    'dl.src': 'Source code',
+    'dl.tip': 'If GitHub won\u2019t open, use the <b>Lanzou Cloud mirror</b>: enter passcode <b>hifz</b> and download only the <b>.exe</b>. The <b>.sha256.txt</b> next to it is the checksum file (Notepad can open it) \u2014 no need to download it. No login, no client required',
+    'info.ver': 'Version <b>1.3.0</b>',
+    'info.size': 'Size <b>13.08 MB</b>',
+    'info.date': 'Updated <b>2026-12-01</b>',
+    'info.py': 'No Python required',
+    'warn.free': '<b>This tool is free forever. Only these two download locations are official</b>: the blue button above, and the fixed Lanzou Cloud folder (passcode hifz). Any paid version, paid group, paid download service or mirror on another site is <b>not this tool</b> \u2014 people repackage it with something else inside.',
+    'warn.free2': 'Want one more layer of verification? Compute the SHA256 yourself and compare it with the string above: press Win+R, type <code>cmd</code>, then run <code>certutil -hashfile we-cleaner.exe SHA256</code>.',
+    'use.h2': 'How to use',
+    'use.1': 'Double-click it. If Steam is running, click \u201cQuit Steam\u201d \u2014 the tool also closes it for you automatically.',
+    'use.2': 'Click <b>the account you want to keep</b> in the list (nickname, wallpaper count, last digits of the ID; \u201clast logged in on this PC\u201d is only a hint, you decide).',
+    'use.3': 'Click the blue \u201cClean now\u201d button and confirm once. When it\u2019s done you can click \u201cStart Steam\u201d.',
+    'use.blank': '<b>Blank window, nothing there?</b> This PC is missing the <b>WebView2 runtime</b> (common on stripped-down Windows images or machines where Edge was removed). Install the <b>WebView2 Evergreen Runtime</b> from Microsoft, then reopen the tool.',
+    'use.blanklink': 'Official Microsoft download page',
+    'use.manual': 'Prefer to fix it by hand?',
+    'use.manuallink': 'Read the manual walkthrough',
+    'why.h2': 'Where did the disk space go',
+    'why.k1': 'Cause',
+    'why.v1': 'Someone else\u2019s Steam account was used on this PC. Steam also downloads <b>every Workshop item that account is subscribed to</b> onto this machine',
+    'why.k2': 'Why it\u2019s invisible',
+    'why.v2': 'Wallpaper Engine only lists subscriptions of <b>the account currently logged in</b>. Other people\u2019s items aren\u2019t in that list, so the app looks perfectly normal',
+    'why.k3': 'Why deleting doesn\u2019t help',
+    'why.v3': 'The subscription records are still in <code>appworkshop_431960.acf</code>. Delete the folders and Steam notices the files are missing on startup or verification \u2014 and <b>downloads them again</b>',
+    'why.k4': 'So what gets cleaned',
+    'why.v4': 'The <b>record</b>, not the files. Once the record is gone, Steam stops downloading them',
+    'why.note': 'If someone logs in here again, everything comes back \u2014 just run it again. This is not a one-time fix.',
+    'off.h2': 'Steam has a built-in toggle too: what it does and doesn\u2019t do',
+    'off.p': 'At the end of 2023 Steam added a \u201cdon\u2019t install locally\u201d checkbox for Workshop items: <b>Library \u2192 right-click Wallpaper Engine \u2192 Properties \u2192 Workshop \u2192 Advanced options</b>, then untick the items you don\u2019t want. You can untick a whole batch at once. It\u2019s officially supported \u2014 <b>for your own account it\u2019s all you need</b>.',
+    'off.k1': 'What it does',
+    'off.v1': 'Marks the item as \u201cnot installed locally\u201d. After that, deleting its files won\u2019t make Steam <b>download them again</b>, and Wallpaper Engine hides it',
+    'off.k2': 'What it can\u2019t do 1',
+    'off.v2': '<b>It won\u2019t cancel downloads already queued.</b> Tested: with the item unticked and the speed limit lifted, the files still finished downloading and still landed in <code>content</code> (verified on this machine, 2026-12-01)',
+    'off.k3': 'What it can\u2019t do 2',
+    'off.v3': '<b>It won\u2019t free space already used.</b> Files already downloaded stay on disk after you untick \u2014 you have to delete them yourself',
+    'off.k4': 'What it can\u2019t do 3',
+    'off.v4': '<b>It only applies to the account currently logged in.</b> You can\u2019t even see another account\u2019s subscription list without logging into it',
+    'off.note': 'That third point is the important one: the built-in toggle only applies to <b>the account currently logged in</b> (and it does support ticking a whole batch at once, to be fair). But it doesn\u2019t delete files already downloaded, doesn\u2019t touch the local records, and doesn\u2019t give back the disk space already used. This tool covers exactly those three gaps \u2014 once the local records are gone, Steam stops believing these wallpapers belong to this machine, so it stops downloading and never restores them.',
+    'off.m1k': 'Your own account, just saving space',
+    'off.m1v': '<b>Use the built-in toggle</b>: one click, officially supported',
+    'off.m2k': 'Leftovers from someone else\u2019s account',
+    'off.m2v': '<b>Use this tool</b>: remove the records without logging in',
+    'off.m3k': 'Their wallpapers are already on your disk',
+    'off.m3v': '<b>Use this tool</b>: clear the records so it stops downloading, then open the folder as the UI suggests and delete the files yourself \u2014 that is when the space actually comes back. The built-in toggle only stops loading them, and the files stay',
+    'thr.h2': 'Logging in with someone else\u2019s account? Throttle first',
+    'thr.p': 'The first time an account is used on this PC, Steam starts downloading <b>within 13 seconds</b> everything that account is subscribed to (measured here: login 11:54:30, downloading 11:54:43). Steam has no \u201cdon\u2019t download on login\u201d switch, so the best you can do is limit the damage:',
+    'thr.1': '<b>Before logging in</b>: Settings \u2192 Downloads \u2192 drag the bandwidth limit to the minimum (e.g. 128 KB/s)',
+    'thr.2': '<b>Within 30 seconds of logging in</b>: check the Downloads page and pause any Workshop items',
+    'thr.3': '<b>Afterwards</b>: clear the records with this tool, then delete the files yourself',
+    'thr.warn': 'This tool <b>doesn\u2019t run in the background and doesn\u2019t intercept downloads</b>: editing the config requires Steam to be closed, while downloads only happen with Steam running. What you can do is glance at the tool after logging in \u2014 if anything is still unfinished, the top of the window tells you to pause in Steam first.',
+    'do.h2': 'What it does and doesn\u2019t touch',
+    'do.k1': 'Does',
+    'do.v1': 'Removes other accounts\u2019 subscription records from the acf (details and installed list together); lists piled-up old backups and opens the folder for you to delete; opens the download cache folder for you to delete 431960',
+    'do.k2': 'Doesn\u2019t',
+    'do.v2': 'Never deletes wallpaper files, never changes cloud subscriptions, never modifies Steam itself, never reads passwords',
+    'do.k3': 'Network',
+    'do.v3': '<b>Completely offline</b>: no uploads, no telemetry',
+    'do.k4': 'Safety net',
+    'do.v4': 'Automatic backup before every write, plus a \u201cRestore acf backup\u201d button in the UI',
+    'blk.p': '<b>First launch may be blocked.</b> The exe is unsigned, so Windows may show \u201cWindows protected your PC\u201d and antivirus tools may flag it. Click \u201cMore info \u2192 Run anyway\u201d. When a button opens a folder, some security suites may block it once because \u201can unknown program is calling Explorer\u201d \u2014 choose Allow. <b>The tool deletes nothing</b>; deletion is always you pressing Delete in a window. To check the file wasn\u2019t tampered with, compare the SHA256 above.',
+    'blk.more': 'Details',
+    'tech.sum': 'What exactly does it change? (for the technically minded)',
+    'tech.p1': 'It edits only the <code>WorkshopItemDetails</code> and <code>WorkshopItemsInstalled</code> entries in <code>SteamLibrary\\steamapps\\workshop\\appworkshop_431960.acf</code>, deciding ownership by <code>subscribedby</code> (one value may list several accounts, comma-separated). Records owned entirely by other accounts are removed from both tables; records shared with you only have their owner field rewritten to keep you, and stay in place. Before and after the write the file is re-parsed with a strict parser (balanced brackets, no trailing symbols), then it checks that both tables lost exactly the expected entries and nothing else moved. Any mismatch aborts immediately and the file is left untouched.',
+    'tech.p2': 'The cache step performs <b>no deletion</b>: it opens the downloads folder with 431960 selected, and you press Delete in Explorer. That avoids 360\u2019s anti-ransomware rule against \u201can unknown program mass-deleting pictures\u201d, and sidesteps the Recycle Bin being unavailable on removable or network drives.',
+    'ft.p': 'Unofficial third-party tool, not affiliated with Valve or Wallpaper Engine \u00b7 MIT licensed',
+    'ft.src': 'Source',
+    'ft.fb': 'Issues',
+    'ft.fp': 'False positives',
+    'ft.manual': 'Manual fix',
+    'ft.third': 'Third-party notices'
+  };
+
+  var els = document.querySelectorAll('[data-i18n]');
+  var zh = {};
+  for (var i = 0; i < els.length; i++) {
+    zh[els[i].getAttribute('data-i18n')] = els[i].innerHTML;
+  }
+
+  var btn = document.getElementById('langBtn');
+  var ZH_TITLE = document.title;
+  var ZH_DESC = document.querySelector('meta[name="description"]').getAttribute('content');
+  var EN_TITLE = 'WE Cleaner \u00b7 Download';
+  var EN_DESC = 'Remove Workshop subscription records left behind by other Steam accounts, without re-downloading your own wallpapers. Single exe, fully offline, automatic backup before every change.';
+
+  function apply(lang) {
+    var en = lang === 'en';
+    document.documentElement.lang = en ? 'en' : 'zh-CN';
+    for (var i = 0; i < els.length; i++) {
+      var k = els[i].getAttribute('data-i18n');
+      els[i].innerHTML = en ? (EN[k] || zh[k]) : zh[k];
+    }
+    document.title = en ? EN_TITLE : ZH_TITLE;
+    document.querySelector('meta[name="description"]').setAttribute('content', en ? EN_DESC : ZH_DESC);
+    btn.textContent = en ? '中文' : 'EN';
+    try { localStorage.setItem('wec-lang', lang); } catch (e) {}
+  }
+
+  btn.addEventListener('click', function () {
+    apply(document.documentElement.lang === 'en' ? 'zh' : 'en');
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem('wec-lang'); } catch (e) {}
+  if (!saved) {
+    var nav = (navigator.language || 'zh').toLowerCase();
+    saved = nav.indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+  apply(saved);
+})();
+</script>
 </body>
 </html>

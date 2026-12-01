@@ -653,6 +653,65 @@ def section_ids(root, section):
     return set(str(k) for k in blk if str(k).isdigit())
 
 
+def _section_span(text, key):
+    """在原文里找到 `"key" { ... }` 这一段的字符范围，返回 (start, end)。
+
+    走花括号配对，跳过引号内的内容（值里可能带路径、方括号）。
+    找不到或括号不配对时返回 None，调用方按"什么都不做"处理。
+    """
+    k = text.find('"' + key + '"')
+    if k < 0:
+        return None
+    b = text.find('{', k)
+    if b < 0:
+        return None
+    depth = 0
+    inq = False
+    i = b
+    while i < len(text):
+        ch = text[i]
+        if inq:
+            if ch == '"':
+                inq = False
+        elif ch == '"':
+            inq = True
+        elif ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                return b, i + 1
+        i += 1
+    return None
+
+
+def _drop_installed_blocks(text, ids):
+    """把 ids 里的条目从「已装清单」区块里整块删掉，返回 (新文本, 实际删掉的 ID 列表)。
+
+    背景（2026-12-01 真机实测，见约定 3.14）：只删 WorkshopItemDetails、
+    留着 WorkshopItemsInstalled，这两条会变成"孤儿"——明细没了，
+    disabled_locally 的归属关系挂不上，Steam 只能按「清单说该有、磁盘上没有」
+    判定文件缺失，排进更新队列重新下载。清理反而触发了下载。
+
+    注意：明细里有、已装清单里没有，是合法的真实状态（rebuild_installed 修的
+    就是这种故障），所以找不到的 ID 直接跳过，不报错。
+    """
+    if not ids:
+        return text, []
+    span = _section_span(text, 'WorkshopItemsInstalled')
+    if not span:
+        return text, []
+    s, e = span
+    seg = text[s:e]
+    dropped = []
+    for i in ids:
+        pat = re.compile(r'\r?\n[ \t]*"' + re.escape(str(i)) + r'"[ \t]*\r?\n[ \t]*\{[^{}]*\}')
+        seg, n = pat.subn('', seg)
+        if n:
+            dropped.append(str(i))
+    return text[:s] + seg + text[e:], dropped
+
+
 def dir_size(path):
     """递归统计目录大小。跳过符号链接，权限不足的条目直接略过。"""
     total = 0
@@ -831,6 +890,12 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
             'cannot_read_id',
             '读不出要删除的壁纸编号，已中止。\n\n没有任何文件被改动。')
 
+    # 约定 3.14：整条删掉订阅明细后，已装清单里同一个 ID 的块也必须删掉。
+    # 只删明细会留下"孤儿条目"：明细没了，disabled_locally 的归属挂不上，
+    # Steam 只能按「清单说该有、磁盘上没有」判定文件缺失，反而排进更新队列重下。
+    # 已装清单里本来就没有的 ID 跳过（那是 rebuild_installed 要处理的另一种故障）。
+    new, ins_dropped = _drop_installed_blocks(new, removed_ids)
+
     # 改完必须还能被完整解析
     try:
         root_after = parse_acf(new)
@@ -840,7 +905,7 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
             '改动后的内容结构不合法（%s），已中止。\n\n'
             '没有任何文件被改动。' % e)
 
-    # 逐区块核对：明细里正好少了这几条，已装清单一条都不许变
+    # 逐区块核对：明细和已装清单都要正好少这几条，其他条目一条不许动
     det_after = section_ids(root_after, 'WorkshopItemDetails')
     det_before = section_ids(root_before, 'WorkshopItemDetails')
     ins_after = section_ids(root_after, 'WorkshopItemsInstalled')
@@ -852,11 +917,11 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
             '订阅明细的条目变化和预期不符（预期少 %d 条，实际少了 %d 条），已中止。\n\n'
             '没有任何文件被改动。'
             % (len(removed_ids), len(det_before - det_after)))
-    if ins_after != ins_before:
+    if ins_after != ins_before - set(ins_dropped):
         raise WriteRefused(
             'installed_changed',
-            '已安装清单被意外改动（少了 %d 条），已中止。\n\n'
-            '没有任何文件被改动。' % len(ins_before - ins_after))
+            '已安装清单的条目变化和预期不符（预期少 %d 条，实际少了 %d 条），已中止。\n\n'
+            '没有任何文件被改动。' % (len(ins_dropped), len(ins_before - ins_after)))
 
     left = set()
     for v in SUBSCRIBEDBY.findall(new):
@@ -884,8 +949,9 @@ def apply_changes(path, text, newline, bom, mine, to_delete, ask):
 
     print('\n  已备份: %s' % backup)
     print('  已写入: %s' % path)
-    print('  结果: 删除 %d 条，保留 %d 条；剩余 subscribedby 全部属于 %s；结构校验通过。' %
-          (len(removed), len(left), ','.join(sorted(keep))))
+    print('  结果: 订阅明细删 %d 条、已装清单删 %d 条，保留 %d 个账号；'
+          '剩余 subscribedby 全部属于 %s；结构校验通过。' %
+          (len(removed), len(ins_dropped), len(left), ','.join(sorted(keep))))
     print('\n  接下来：启动 Steam，看 Steam\\logs\\workshop_log.txt 有没有把条目加回来；')
     print('  想还原: python clean_acf.py --restore --file "%s"' % path)
     return True

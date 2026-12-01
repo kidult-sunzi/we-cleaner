@@ -287,6 +287,7 @@ class Api:
         self.meta = {}
         self.cache_targets = []
         self._cache_size = 0
+        self.downloading = False
         self._libs = 0
         self.overview = {'ok': False}
         self.orphans = []
@@ -297,6 +298,7 @@ class Api:
         found = core.find_acf()
         self.acf = found[0] if found else None
         self.groups, self.order = {}, []
+        self.downloading = False
         if self.acf:
             try:
                 text, _, _ = core.read_text(self.acf)
@@ -304,6 +306,10 @@ class Api:
                 self.groups = g
                 self.order = sorted(g, key=lambda a: -len(g[a])) if g else []
                 self.meta = core.account_meta()
+                # NeedsDownload 非 0 = Steam 认为有东西还没下完。
+                # 用它和下面的下载缓存目录一起判断"现在可能正在下"，
+                # 好在界面顶部提示用户先去暂停，而不是等它下完。
+                self.downloading = bool(re.search(r'"NeedsDownload"\s+"[1-9]', text))
             except Exception:
                 pass
         LOG.ids = list(self.groups.keys())
@@ -320,6 +326,9 @@ class Api:
             # 这些文件一共才几 KB，删了也没有任何收益。
         # 遍历缓存目录 + 全盘找库都很慢，只在扫描时算一次，别让每次点按钮都重来
         self._cache_size = sum(size_of(p) for p in self.cache_targets)
+        if self._cache_size > 0:
+            # downloads\431960 里还有东西 = 上一次下载没走完（下完 Steam 会清空）
+            self.downloading = True
         self._libs = len(found) if found else 0
 
         # 每账号订阅清单（userdata）：纯读、不写、失败就静默降级成空
@@ -380,6 +389,7 @@ class Api:
             'acf': self.acf or '',
             'acf_ok': bool(self.acf),
             'steam': 'running' if core.steam_running() else 'stopped',
+            'downloading': bool(self.downloading),
             'cache': human(cache) if cache else '0 GB（已清理）',
             'accounts': accounts,
             'known': bool(cur),
@@ -562,7 +572,9 @@ class Api:
             self._scan()
             res = self._result(
                 True, lines, self._state(),
-                done='清理完成：删除 %d 条%s，保留 %d 条。\n备份已保存在配置文件旁边。'
+                done='清理完成：删除 %d 条%s，保留 %d 条。\n'
+                     '已装清单里对应的记录也一并删掉了，Steam 不会再认定它们该下载。\n'
+                     '备份已保存在配置文件旁边。'
                      % (n, ('、共享记录改成只留你选的号 %d 条' % n_shared) if n_shared else '', keep_count))
             # 前端见到 rules 就弹「清理后要注意什么」，而不是普通完成框
             res['rules'] = True

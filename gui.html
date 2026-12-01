@@ -102,6 +102,7 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
       <h2>当前状态</h2>
       <div class="stat"><span class="dot" id="acfDot"></span><span id="acfText">正在检测…</span></div>
       <div class="stat"><span class="dot" id="steamDot"></span><span id="steamText">Steam 已退出，可以安全操作</span></div>
+      <div class="stat" id="dlRow" style="display:none"><span class="dot warn"></span><span id="dlText">下载缓存里还有内容：如果 Steam 正在下创意工坊的东西，先去下载页暂停，再点清理。</span></div>
       <div class="stat"><span class="dot warn" id="cacheDot"></span><span>创意工坊下载缓存（<b>仅 431960</b>，不含其他游戏）　<b id="cacheSize">检测中…</b></span></div>
     </div>
 
@@ -393,6 +394,9 @@ function render(st){
   sx.textContent=st.steam==='running'?'Steam 正在运行 —— 清理前需要先退出':'Steam 已退出，可以安全操作';
   document.getElementById('cacheSize').textContent=st.cache;
   document.getElementById('cacheDot').className='dot'+(st.cache.indexOf('0 GB')===0?'':' warn');
+  // 有没下完的内容就提示先去暂停：13 秒内 Steam 就会开工，等它下完再清是白费带宽
+  var dlRow=document.getElementById('dlRow');
+  if(dlRow){dlRow.style.display=st.downloading?'':'none';}
   var box=document.getElementById('choices');box.innerHTML='';
   // 刷新状态不该清掉用户已选的账号；用账号尾号把选择带回来
   var keep=(chosen&&accList[chosen-1])?accList[chosen-1].tail:null;
