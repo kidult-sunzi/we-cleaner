@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>小红车清理工具 · 界面预览</title>
+<title>WE Cleaner</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#1f2937;
@@ -10,9 +10,13 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
      min-height:100vh;padding:24px;overflow-y:auto}
 .win{width:760px;background:#f7f9fc;border-radius:12px;overflow:hidden;
      box-shadow:0 18px 50px rgba(20,40,70,.20);border:1px solid #d6dee9}
-.bar{background:#1b2430;color:#fff;padding:18px 24px 15px}
+.bar{background:#1b2430;color:#fff;padding:18px 24px 15px;position:relative}
 .bar h1{font-size:20px;font-weight:700;letter-spacing:.5px}
 .bar p{font-size:12px;color:#a9bacb;margin-top:5px}
+#langBtn{position:absolute;top:16px;right:22px;background:#2b3949;color:#c7d4e2;
+  border:1px solid #3d4d60;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;
+  font-family:inherit;transition:.15s}
+#langBtn:hover{border-color:#5f7fa6;color:#fff}
 .body{padding:18px 22px 20px}
 .card{background:#fff;border:1px solid #e1e7ef;border-radius:9px;padding:13px 16px;margin-bottom:13px}
 .card h2{font-size:13px;color:#5a6a7c;margin-bottom:10px;font-weight:700}
@@ -93,102 +97,103 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
 <body>
 <div class="win">
   <div class="bar">
-    <h1>小红车清理工具</h1>
-    <p>只删别人账号留下的订阅记录，自己的壁纸一张不动</p>
+    <button id="langBtn" type="button" onclick="switchLang()">EN</button>
+    <h1 data-i18n="app.title">小红车清理工具</h1>
+    <p data-i18n="app.sub">只删别人账号留下的订阅记录，自己的壁纸一张不动</p>
   </div>
   <div class="body">
 
     <div class="card">
-      <h2>当前状态</h2>
-      <div class="stat"><span class="dot" id="acfDot"></span><span id="acfText">正在检测…</span></div>
-      <div class="stat"><span class="dot" id="steamDot"></span><span id="steamText">Steam 已退出，可以安全操作</span></div>
-      <div class="stat" id="dlRow" style="display:none"><span class="dot warn"></span><span id="dlText">下载缓存里还有内容：如果 Steam 正在下创意工坊的东西，先去下载页暂停，再点清理。</span></div>
-      <div class="stat"><span class="dot warn" id="cacheDot"></span><span>创意工坊下载缓存（<b>仅 431960</b>，不含其他游戏）　<b id="cacheSize">检测中…</b></span></div>
+      <h2 data-i18n="st.title">当前状态</h2>
+      <div class="stat"><span class="dot" id="acfDot"></span><span id="acfText" data-i18n="acf.detecting">正在检测…</span></div>
+      <div class="stat"><span class="dot" id="steamDot"></span><span id="steamText" data-i18n="steam.stopped">Steam 已退出，可以安全操作</span></div>
+      <div class="stat" id="dlRow" style="display:none"><span class="dot warn"></span><span id="dlText" data-i18n="dl.tip">下载缓存里还有内容：如果 Steam 正在下创意工坊的东西，先去下载页暂停，再点清理。</span></div>
+      <div class="stat"><span class="dot warn" id="cacheDot"></span><span><span data-i18n="cache.label">创意工坊下载缓存（<b>仅 431960</b>，不含其他游戏）</span>　<b id="cacheSize">检测中…</b></span></div>
     </div>
 
     <div class="card" id="ovCard" style="display:none">
-      <h2>这台电脑登过几个号</h2>
+      <h2 data-i18n="ov.title">这台电脑登过几个号</h2>
       <div id="ovSum" style="font-size:13px;line-height:1.9;color:#4a586b"></div>
       <div id="ovList"></div>
-      <div class="hint">只从本机 Steam 的账号目录里读，不联网、不上传、不改任何文件。</div>
+      <div class="hint" data-i18n="ov.hint">只从本机 Steam 的账号目录里读，不联网、不上传、不改任何文件。</div>
     </div>
 
     <div class="card" id="orphCard" style="display:none">
-      <h2>硬盘上的无主残留</h2>
+      <h2 data-i18n="orph.title">硬盘上的无主残留</h2>
       <div id="orphSum" style="font-size:13px;line-height:1.9;color:#4a586b"></div>
       <div id="orphList"></div>
-      <div class="hint">这些目录 Steam 已经不记录了，也不会再下载。工具不代删：点「前往删除」后，在弹出的窗口里按 Delete 即可。</div>
+      <div class="hint" data-i18n="orph.hint">这些目录 Steam 已经不记录了，也不会再下载。工具不代删：点「前往删除」后，在弹出的窗口里按 Delete 即可。</div>
     </div>
 
     <div class="card" id="bakCard" style="display:none">
-      <h2>以前留下的旧备份</h2>
+      <h2 data-i18n="bak.title">以前留下的旧备份</h2>
       <div id="bakSum" style="font-size:13px;line-height:1.9;color:#4a586b"></div>
       <div class="subrow" style="margin-top:10px">
-        <button class="btn" disabled onclick="askBackups()">前往删除旧备份</button>
+        <button class="btn" disabled onclick="askBackups()" data-i18n="bak.btn">前往删除旧备份</button>
       </div>
-      <div class="hint">这些备份里记着这台电脑登过哪些账号。工具不替你删：点按钮后，在打开的窗口里把它们选中按 Delete，会进回收站，随时能找回。</div>
+      <div class="hint" data-i18n="bak.hint">这些备份里记着这台电脑登过哪些账号。工具不替你删：点按钮后，在打开的窗口里把它们选中按 Delete，会进回收站，随时能找回。</div>
     </div>
 
     <div class="card">
       <div class="step1-title">
-        <h2>第 1 步　选出要保留的账号</h2>
-        <span class="mode-switch" id="modeSwitch" onclick="toggleMode()">当前：<b id="modeLabel">单选</b>　点此切换</span>
+        <h2 data-i18n="pick.title">第 1 步　选出要保留的账号</h2>
+        <span class="mode-switch" id="modeSwitch" onclick="toggleMode()"><span data-i18n="mode.pre">当前：</span><b id="modeLabel">单选</b><span data-i18n="mode.suf">　点此切换</span></span>
       </div>
       <div class="choices" id="choices"></div>
-      <div class="hint" id="pickHint">看昵称点一下就行，不用管那串数字。昵称来自本机 Steam 资料。</div>
+      <div class="hint" id="pickHint" data-i18n="pick.hint.default">看昵称点一下就行，不用管那串数字。昵称来自本机 Steam 资料。</div>
     </div>
 
-    <button class="btn main" id="mainBtn" disabled onclick="clean()">一 键 清 理（推荐）</button>
+    <button class="btn main" id="mainBtn" disabled onclick="clean()" data-i18n="btn.clean">一 键 清 理（推荐）</button>
     <div class="subrow">
-      <button class="btn" disabled onclick="exitSteam()">一键退出 Steam</button>
-      <button class="btn" disabled onclick="startSteam()">一键启动 Steam</button>
+      <button class="btn" disabled onclick="exitSteam()" data-i18n="btn.exit">一键退出 Steam</button>
+      <button class="btn" disabled onclick="startSteam()" data-i18n="btn.start">一键启动 Steam</button>
     </div>
     <div class="subrow">
-      <button class="btn" disabled onclick="clearCache()">只清下载缓存</button>
-      <button class="btn" disabled onclick="restore()">还原备份acf文件</button>
+      <button class="btn" disabled onclick="clearCache()" data-i18n="btn.cache">只清下载缓存</button>
+      <button class="btn" disabled onclick="restore()" data-i18n="btn.restore">还原备份acf文件</button>
     </div>
     <div class="subrow">
-      <button class="btn" id="rebuildBtn" disabled onclick="rebuildInstalled()">修复重复下载</button>
+      <button class="btn" id="rebuildBtn" disabled onclick="rebuildInstalled()" data-i18n="btn.rebuild">修复重复下载</button>
     </div>
-    <div id="bootTip" style="font-size:13px;color:#8a97a8;text-align:center;margin-top:8px">正在启动，按钮马上就能用…</div>
+    <div id="bootTip" style="font-size:13px;color:#8a97a8;text-align:center;margin-top:8px" data-i18n="boot.tip">正在启动，按钮马上就能用…</div>
 
     <div class="card" style="margin-top:13px;margin-bottom:0">
-      <h2>运行日志</h2>
-      <div class="logbox" id="log"><span class="dim">等待操作…</span></div>
+      <h2 data-i18n="log.title">运行日志</h2>
+      <div class="logbox" id="log"><span class="dim" data-i18n="log.wait">等待操作…</span></div>
     </div>
-    <div class="foot">每次修改自动备份，随时可还原 · 不删壁纸文件 · 不联网 · 不动云端订阅<br>
-      <span style="cursor:pointer;text-decoration:underline" onclick="showRules()">清理后要注意什么</span>
+    <div class="foot"><span data-i18n="foot.1">每次修改自动备份，随时可还原 · 不删壁纸文件 · 不联网 · 不动云端订阅</span><br>
+      <span style="cursor:pointer;text-decoration:underline" onclick="showRules()" data-i18n="foot.rules">清理后要注意什么</span>
       　·　
-      <span style="cursor:pointer;text-decoration:underline" onclick="showNotice()">使用前注意事项</span></div>
+      <span style="cursor:pointer;text-decoration:underline" onclick="showNotice()" data-i18n="foot.notice">使用前注意事项</span></div>
   </div>
 </div>
 
 <div class="mask" id="rulesMask" style="display:none">
   <div class="modal wide">
-    <h3>清理完成 · 接下来注意什么</h3>
+    <h3 data-i18n="rules.title">清理完成 · 接下来注意什么</h3>
     <div class="rulesBody">
-      <p class="rulesLead">清掉的记录，Steam 不会再自己加回来。<br>但有几种操作会让它整批复活：</p>
-      <div class="rule bad"><b>✗ 不要再登那个号</b><span>包括在 Steam 里切换账号。一登，他的壁纸订阅就会被重新拉下来，这次就白清了。</span></div>
-      <div class="rule bad"><b>✗ 别手动删 content 里还有订阅记录的文件夹</b><span>Steam 发现文件缺失，会自动重新下载补回来。</span></div>
-      <div class="rule bad"><b>✗ Steam 开着的时候改配置</b><span>写不进去，会被 Steam 覆盖。</span></div>
-      <div class="rule good"><b>✓ 订阅或取消订阅你自己的壁纸</b><span>安全。实测只会重写你自己的条目，不碰别人的。</span></div>
-      <div class="rule good"><b>✓ 取消订阅后，去 Steam 里再核对一遍</b><span>小红车里显示的订阅可能不全，云端那份没退掉，下次同步还是会把壁纸下载回来。核对位置：Steam 上方你的 ID → 内容 → 创意工坊物品 → 已订阅物品 → 选 Wallpaper Engine。工具只管本机记录，云端这份要你自己看。</span></div>
-      <div class="rule good"><b>✓ 本工具列出的「无主残留」可以放心删</b><span>Steam 完全不认识它们，删了不会重新下载。</span></div>
-      <p class="rulesFoot">不小心又登了别人的号？<br>打开这个工具再清一次就行，备份和还原都在。</p>
+      <p class="rulesLead" data-i18n="rules.lead">清掉的记录，Steam 不会再自己加回来。<br>但有几种操作会让它整批复活：</p>
+      <div class="rule bad"><b data-i18n="rules.b1">✗ 不要再登那个号</b><span data-i18n="rules.s1">包括在 Steam 里切换账号。一登，他的壁纸订阅就会被重新拉下来，这次就白清了。</span></div>
+      <div class="rule bad"><b data-i18n="rules.b2">✗ 别手动删 content 里还有订阅记录的文件夹</b><span data-i18n="rules.s2">Steam 发现文件缺失，会自动重新下载补回来。</span></div>
+      <div class="rule bad"><b data-i18n="rules.b3">✗ Steam 开着的时候改配置</b><span data-i18n="rules.s3">写不进去，会被 Steam 覆盖。</span></div>
+      <div class="rule good"><b data-i18n="rules.b4">✓ 订阅或取消订阅你自己的壁纸</b><span data-i18n="rules.s4">安全。实测只会重写你自己的条目，不碰别人的。</span></div>
+      <div class="rule good"><b data-i18n="rules.b5">✓ 取消订阅后，去 Steam 里再核对一遍</b><span data-i18n="rules.s5">小红车里显示的订阅可能不全，云端那份没退掉，下次同步还是会把壁纸下载回来。核对位置：Steam 上方你的 ID → 内容 → 创意工坊物品 → 已订阅物品 → 选 Wallpaper Engine。工具只管本机记录，云端这份要你自己看。</span></div>
+      <div class="rule good"><b data-i18n="rules.b6">✓ 本工具列出的「无主残留」可以放心删</b><span data-i18n="rules.s6">Steam 完全不认识它们，删了不会重新下载。</span></div>
+      <p class="rulesFoot" data-i18n="rules.foot">不小心又登了别人的号？<br>打开这个工具再清一次就行，备份和还原都在。</p>
     </div>
     <div class="mrow">
-      <button class="yes" onclick="hideRules()">我知道了</button>
+      <button class="yes" onclick="hideRules()" data-i18n="rules.ok">我知道了</button>
     </div>
   </div>
 </div>
 
 <div class="mask" id="mask">
   <div class="modal">
-    <h3 id="mTitle">确认</h3>
+    <h3 id="mTitle" data-i18n="modal.title">确认</h3>
     <p id="mText"></p>
     <div class="mrow">
-      <button class="no" id="mCancel" onclick="closeModal(false)">取消</button>
-      <button class="yes" id="mYes" onclick="closeModal(true)">确定</button>
+      <button class="no" id="mCancel" onclick="closeModal(false)" data-i18n="modal.cancel">取消</button>
+      <button class="yes" id="mYes" onclick="closeModal(true)" data-i18n="modal.ok">确定</button>
     </div>
   </div>
 </div>
@@ -196,6 +201,98 @@ body{background:#e9eef4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;c
 <script>
 var accList=[], chosen=null, busy=false, _cb=null, _resolve=null, st0=null;
 var multiMode=false, chosenSet={};   // 多选模式 + 选中的账号集合（key=账号尾号）
+
+// ==================== 语言 ====================
+// 静态文本走 data-i18n 字典，动态拼接走内联 T('中文','English')：
+// 动态文案带变量、分散在几十处，抽成 key 反而容易漏，内联写法一眼能看出有没有翻。
+var LANG = (function(){
+  try{ var v=localStorage.getItem('wec-lang'); if(v==='en'||v==='zh')return v; }catch(e){}
+  return 'zh';
+})();
+function T(zh,en){ return LANG==='en' ? en : zh; }
+// 带占位符的句子：F('共 {n} 个','{n} items',{n:5})
+function F(zh,en,vars){ var s=T(zh,en); for(var k in vars){ s=s.split('{'+k+'}').join(vars[k]); } return s; }
+
+var EN_STATIC={
+  'app.title':'WE Cleaner',
+  'app.sub':'Removes subscription records left behind by other accounts. Not one of your wallpapers is touched.',
+  'st.title':'Current status',
+  'acf.detecting':'Checking…',
+  'steam.stopped':'Steam is closed. Safe to proceed',
+  'dl.tip':'The download cache still holds data. If Steam is downloading Workshop items right now, pause it on the Downloads page first, then clean.',
+  'cache.label':'Workshop download cache (<b>431960 only</b>, other games excluded)',
+  'ov.title':'How many accounts have been used on this PC',
+  'ov.hint':'Read from the local Steam account folders only. No network, no upload, nothing modified.',
+  'orph.title':'Orphaned folders on disk',
+  'orph.hint':'Steam no longer tracks these folders and will never download them again. The tool does not delete them: click Go to folder, then press Delete in the window that opens.',
+  'bak.title':'Old backups left behind',
+  'bak.btn':'Go to old backups',
+  'bak.hint':'These backups record which accounts have been used on this PC. The tool will not delete them: click the button, then select them in the window and press Delete — they go to the Recycle Bin and can be restored.',
+  'pick.title':'Step 1  Pick the account to keep',
+  'pick.hint.default':'Just click the nickname — ignore the numbers. Nicknames come from local Steam data.',
+  'btn.clean':'C L E A N   N O W   (recommended)',
+  'btn.exit':'Quit Steam',
+  'btn.start':'Start Steam',
+  'btn.cache':'Clean download cache only',
+  'btn.restore':'Restore acf backup',
+  'btn.rebuild':'Fix repeated downloads',
+  'boot.tip':'Starting up, buttons will be ready in a moment…',
+  'log.title':'Activity log',
+  'log.wait':'Waiting for input…',
+  'foot.1':'Automatic backup before every change, always restorable · Never deletes wallpaper files · Offline · Cloud subscriptions untouched',
+  'foot.rules':'What to watch out for after cleaning',
+  'foot.notice':'Before you start',
+  'modal.cancel':'Cancel',
+  'modal.ok':'OK',
+  'modal.title':'Confirm',
+  'mode.pre':'Mode: ',
+  'mode.suf':'  click to switch',
+  'rules.title':'Cleaning done · what to watch out for',
+  'rules.lead':'Steam will not add the removed records back on its own.<br>But a few actions can bring them back all at once:',
+  'rules.b1':'✗ Don\u2019t log into that account again',
+  'rules.s1':'Includes switching to it in Steam. The moment it logs in, that account\u2019s Workshop subscriptions are pulled down again and this cleanup is wasted.',
+  'rules.b2':'✗ Don\u2019t hand-delete folders that still have records',
+  'rules.s2':'Steam notices the files are missing and downloads them again automatically.',
+  'rules.b3':'✗ Don\u2019t edit the config while Steam is running',
+  'rules.s3':'The write won\u2019t stick — Steam overwrites it.',
+  'rules.b4':'✓ Subscribing or unsubscribing your own wallpapers',
+  'rules.s4':'Safe. Verified to rewrite only your own entries and leave other accounts\u2019 alone.',
+  'rules.b5':'✓ After unsubscribing, double-check inside Steam',
+  'rules.s5':'Wallpaper Engine may not show every subscription, and if the cloud copy is still subscribed the wallpapers come back on the next sync. Check here: your ID at the top of Steam → Content → Workshop items → Subscribed items → Wallpaper Engine. This tool only handles local records; the cloud copy is up to you.',
+  'rules.b6':'✓ Orphaned folders listed by this tool are safe to delete',
+  'rules.s6':'Steam doesn\u2019t know them at all, so deleting them won\u2019t trigger a re-download.',
+  'rules.foot':'Logged into someone else\u2019s account again by accident?<br>Just run this tool again — backups and restore are always there.',
+  'rules.ok':'Got it'
+};
+var ZH_STATIC={};
+
+function applyStatic(){
+  var els=document.querySelectorAll('[data-i18n]');
+  for(var i=0;i<els.length;i++){
+    var el=els[i], k=el.getAttribute('data-i18n');
+    if(!ZH_STATIC[k])ZH_STATIC[k]=el.innerHTML;
+    el.innerHTML=(LANG==='en')?(EN_STATIC[k]||ZH_STATIC[k]):ZH_STATIC[k];
+  }
+  var lb=document.getElementById('langBtn');
+  if(lb)lb.textContent=(LANG==='en')?'中文':'EN';
+  var ml=document.getElementById('modeLabel');
+  if(ml)ml.textContent=multiMode?T('多选','Multi'):T('单选','Single');
+  var mb=document.getElementById('mainBtn');
+  if(mb&&!busy)mb.textContent=T('一 键 清 理（推荐）','C L E A N   N O W   (recommended)');
+}
+async function switchLang(){
+  LANG=(LANG==='en')?'zh':'en';
+  try{localStorage.setItem('wec-lang',LANG);}catch(e){}
+  applyStatic();
+  // 后端也跟着切，返回的新 state 里账号名/时间/缓存等才一起变语言
+  var api=pyapi();
+  if(api&&typeof api.set_lang==='function'){
+    try{var r=await withTimeout(api.set_lang(LANG),3000);if(r&&r.state)render(r.state);}
+    catch(e){if(st0)render(st0);}
+  }else if(st0)render(st0);
+  // logEl 在脚本更下方才初始化；点得太早时直接跳过这句，不报错
+  if(typeof logEl!=='undefined'&&logEl)log(T('界面语言已切换到中文','Interface language switched to English'),'dim');
+}
 function pyapi(){return (window.pywebview&&window.pywebview.api)?window.pywebview.api:null;}
 function withTimeout(job,ms){return new Promise(function(res,rej){
   var t=setTimeout(function(){res(null);},ms);
@@ -207,19 +304,19 @@ function log(s,cls){if(first){logEl.innerHTML='';first=false;}var d=document.cre
 function modal(title,text,cb,yesText,showCancel){
   document.getElementById('mTitle').textContent=title;
   document.getElementById('mText').textContent=text;
-  document.getElementById('mYes').textContent=yesText||'确定';
+  document.getElementById('mYes').textContent=yesText||T('确定','OK');
   document.getElementById('mCancel').style.display=(showCancel===false)?'none':'';
   _cb=cb;document.getElementById('mask').style.display='flex';
 }
 function closeModal(ok){
   document.getElementById('mask').style.display='none';
   var cb=_cb,r=_resolve;_cb=null;_resolve=null;
-  if(r){r(ok);if(!ok)log('已取消，没有改动任何文件','dim');}
+  if(r){r(ok);if(!ok)log(T('已取消，没有改动任何文件','Cancelled — no files were changed'),'dim');}
   else if(ok&&cb){cb();}
-  else if(!ok){log('已取消，没有改动任何文件','dim');}
+  else if(!ok){log(T('已取消，没有改动任何文件','Cancelled — no files were changed'),'dim');}
 }
 function ask(title,text,yesText){return new Promise(function(res){_resolve=res;modal(title,text,null,yesText,true);});}
-function info(title,text,yesText){modal(title,text,null,yesText||'知道了',false);}
+function info(title,text,yesText){modal(title,text,null,yesText||T('知道了','Got it'),false);}
 function showRules(){document.getElementById('rulesMask').style.display='flex';}
 function hideRules(){document.getElementById('rulesMask').style.display='none';}
 var _tick=null,_t0=0;
@@ -229,17 +326,17 @@ function setBusy(b){
   m.classList.toggle('busy',b);
   if(b){
     _t0=Date.now();
-    log('开始处理，请不要关闭窗口…','tip');
-    m.textContent='正在处理… 0 秒';
+    log(T('开始处理，请不要关闭窗口…','Working — please don’t close this window…'),'tip');
+    m.textContent=T('正在处理… 0 秒','Working… 0 s');
     _tick=setInterval(function(){
       var sec=Math.floor((Date.now()-_t0)/1000);
-      m.textContent='正在处理… '+sec+' 秒';
+      m.textContent=T('正在处理… '+sec+' 秒','Working… '+sec+' s');
       if(sec===5||sec===15||sec===30||sec===60)
-        log('仍在处理中（已用时 '+sec+' 秒），请稍等…','dim');
+        log(T('仍在处理中（已用时 '+sec+' 秒），请稍等…','Still working ('+sec+'s elapsed), please wait…'),'dim');
     },1000);
   }else{
     if(_tick){clearInterval(_tick);_tick=null;}
-    m.textContent='一 键 清 理（推荐）';
+    m.textContent=T('一 键 清 理（推荐）','C L E A N   N O W   (recommended)');
   }
   syncButtons();
 }
@@ -250,31 +347,36 @@ function renderOverview(ov){
   card.style.display='';
   var s='';
   if(!ov.known){
-    s='这台电脑登过 <b>'+ov.logged+'</b> 个 Steam 账号。'+
-      '认不出你现在登录的是哪一个，所以下面只列事实，不做判断。';
+    s=F('这台电脑登过 <b>{n}</b> 个 Steam 账号。认不出你现在登录的是哪一个，所以下面只列事实，不做判断。',
+        'This PC has been used by <b>{n}</b> Steam accounts. The tool can\u2019t tell which one is currently logged in, so it only lists facts below.',
+        {n:ov.logged});
   }else if(ov.others>0){
-    s='这台电脑登过 <b>'+ov.logged+'</b> 个 Steam 账号，其中 <b>'+ov.others+
-      '</b> 个不是你的号，累计订过 <b>'+ov.other_sum+'</b> 张壁纸。';
+    s=F('这台电脑登过 <b>{n}</b> 个 Steam 账号，其中 <b>{m}</b> 个不是你的号，累计订过 <b>{k}</b> 张壁纸。',
+        'This PC has been used by <b>{n}</b> Steam accounts; <b>{m}</b> of them are not yours, with <b>{k}</b> wallpapers subscribed in total.',
+        {n:ov.logged,m:ov.others,k:ov.other_sum});
     if(ov.other_in_acf>0){
-      s+='<br>其中 <b style="color:#c0392b">'+ov.other_in_acf+
-         ' 条记录还留在配置里</b>。如果配置被还原成旧版本，或那个账号再登录一次，'+
-         '这些壁纸会被整批下载回来。';
+      s+='<br>'+F('其中 <b style="color:#c0392b">{n} 条记录还留在配置里</b>。如果配置被还原成旧版本，或那个账号再登录一次，这些壁纸会被整批下载回来。',
+        '<b style="color:#c0392b">{n} records are still in the config</b>. If the config is restored to an older copy, or that account logs in again, all of these wallpapers come back.',
+        {n:ov.other_in_acf});
     }
     if(ov.other_on_disk>0){
-      s+='<br>硬盘上现在还剩 <b>'+ov.other_on_disk+'</b> 张不属于你的壁纸。';
+      s+='<br>'+F('硬盘上现在还剩 <b>{n}</b> 张不属于你的壁纸。',
+        '<b>{n}</b> wallpapers that aren\u2019t yours are still on disk.',{n:ov.other_on_disk});
     }
   }else{
-    s='这台电脑登过 <b>'+ov.logged+'</b> 个 Steam 账号，除了你自己以外没有别的号订过壁纸。';
+    s=F('这台电脑登过 <b>{n}</b> 个 Steam 账号，除了你自己以外没有别的号订过壁纸。',
+        'This PC has been used by <b>{n}</b> Steam accounts; apart from yours, no account has subscribed to wallpapers.',
+        {n:ov.logged});
   }
   document.getElementById('ovSum').innerHTML=s;
   var html='';
   ov.accounts.forEach(function(a){
     if(!a.mine&&!a.subs)return;
     html+='<div class="stat" style="margin-top:7px"><span class="dot'+(a.mine?'':' warn')+
-      '"></span><span>'+esc(a.name)+(a.mine?'（你自己）':'')+'　订阅过 '+a.subs+' 张'+
-      (a.on_disk>0?'，硬盘上还有 '+a.on_disk+' 张':'')+
-      (a.in_acf>0?'，Steam 里还有 '+a.in_acf+' 条':'')+
-      (a.last?'　最近 '+esc(a.last):'')+
+      '"></span><span>'+esc(a.name)+(a.mine?T('（你自己）',' (you)'):'')+T('　订阅过 ','  · subscribed to ')+a.subs+T(' 张','')+
+      (a.on_disk>0?T('，硬盘上还有 ','  · on disk ')+a.on_disk+T(' 张',''):'')+
+      (a.in_acf>0?T('，Steam 里还有 ','  · still in Steam ')+a.in_acf+T(' 条',''):'')+
+      (a.last?T('　最近 ','  · last ')+esc(a.last):'')+
       '</span></div>';
   });
   document.getElementById('ovList').innerHTML=html;
@@ -284,8 +386,9 @@ function renderOrphans(o){
   if(!o||!o.count||!o.items||!o.items.length){card.style.display='none';return;}
   card.style.display='';
   document.getElementById('orphSum').innerHTML=
-    '共 <b>'+o.count+'</b> 个目录，合计 <b>'+esc(o.size)+'</b>。'+
-    '删掉能释放这么多空间，<b>而且不会被重新下载</b>。';
+    F('共 <b>{n}</b> 个目录，合计 <b>{s}</b>。删掉能释放这么多空间，<b>而且不会被重新下载</b>。',
+      '<b>{n}</b> folders, <b>{s}</b> in total. Deleting them frees that much space, <b>and nothing gets re-downloaded</b>.',
+      {n:o.count,s:esc(o.size)});
   var box=document.getElementById('orphList');
   box.innerHTML='';
   o.items.forEach(function(it,i){
@@ -297,7 +400,7 @@ function renderOrphans(o){
     sp.innerHTML=esc(it.id)+'　<span style="color:#8a97a8">'+esc(it.size)+'</span>';
     var b=document.createElement('button');
     b.className='btn orphbtn';
-    b.textContent='前往删除';
+    b.textContent=T('前往删除','Go to folder');
     b.disabled=!apiReady||busy;
     b.onclick=function(){askOrphan(i+1);};
     row.appendChild(sp);row.appendChild(b);
@@ -307,11 +410,13 @@ function renderOrphans(o){
 function askOrphan(idx){
   var o=(st0&&st0.orphans&&st0.orphans.items)?st0.orphans.items[idx-1]:null;
   if(!o)return;
-  ask('删除这个无主目录？',
-    '要删的是：\n'+o.id+'（'+o.size+'）\n\n'+
-    '点「打开文件夹」后，窗口里会选中这个目录，按 Delete 键就能删掉。\n\n'+
-    '它已经不被 Steam 记录，删了不会重新下载，也不影响你自己的壁纸。',
-    '打开文件夹').then(function(ok){
+  ask(T('删除这个无主目录？','Delete this orphaned folder?'),
+    T('要删的是：','About to delete: ')+'\n'+o.id+' ('+o.size+')\n\n'+
+    T('点「打开文件夹」后，窗口里会选中这个目录，按 Delete 键就能删掉。\n\n'+
+      '它已经不被 Steam 记录，删了不会重新下载，也不影响你自己的壁纸。',
+      'Click "Open folder" and the folder will be selected in the window — press Delete to remove it.\n\n'+
+      'Steam no longer tracks it, so it won\u2019t be downloaded again, and your own wallpapers are unaffected.'),
+    T('打开文件夹','Open folder')).then(function(ok){
       if(ok)goOrphan(idx);
     });
 }
@@ -346,17 +451,23 @@ function renderBackups(b){
   if(!b||!b.count||!b.items||!b.items.length){card.style.display='none';return;}
   card.style.display='';
   document.getElementById('bakSum').innerHTML=
-    '共有 <b>'+b.count+'</b> 个旧备份，合计 <b>'+esc(b.size)+'</b>。<br>'+
-    '都是清理或还原前留下的副本，<b>删掉不影响工具和壁纸</b>，但里面记着登过哪些账号。';
+    F('共有 <b>{n}</b> 个旧备份，合计 <b>{s}</b>。<br>都是清理或还原前留下的副本，<b>删掉不影响工具和壁纸</b>，但里面记着登过哪些账号。',
+      '<b>{n}</b> old backups, <b>{s}</b> in total.<br>Each one is a copy taken before a clean or a restore. <b>Deleting them doesn\u2019t affect the tool or your wallpapers</b>, but they record which accounts have been used here.',
+      {n:b.count,s:esc(b.size)});
 }
 function askBackups(){
-  ask('删除旧备份？',
-    '要删的是工具以前留下的备份文件（文件名里有 .bak- 或 .before-restore-）。\n\n'+
-    '点「打开文件夹」后，在打开的窗口里把这些备份选中按 Delete 就行，会进回收站，随时能找回。\n\n'+
-    '只删这些备份，别删没有后缀的那个配置文件本体。\n'+
-    '工具不会替你删文件。\n\n'+
-    '如果安全软件弹出拦截，选「允许」；或者看运行日志里的文件夹路径，自己打开。',
-    '打开文件夹').then(function(ok){if(ok)goBackups();});
+  ask(T('删除旧备份？','Delete old backups?'),
+    T('要删的是工具以前留下的备份文件（文件名里有 .bak- 或 .before-restore-）。\n\n'+
+      '点「打开文件夹」后，在打开的窗口里把这些备份选中按 Delete 就行，会进回收站，随时能找回。\n\n'+
+      '只删这些备份，别删没有后缀的那个配置文件本体。\n'+
+      '工具不会替你删文件。\n\n'+
+      '如果安全软件弹出拦截，选「允许」；或者看运行日志里的文件夹路径，自己打开。',
+      'About to delete backup files the tool created earlier (names contain .bak- or .before-restore-).\n\n'+
+      'Click "Open folder", select them in the window and press Delete — they go to the Recycle Bin and can be restored.\n\n'+
+      'Delete only these backups; leave the config file itself (the one without a suffix).\n'+
+      'The tool never deletes files for you.\n\n'+
+      'If your security software blocks it, choose Allow; or copy the folder path from the log and open it yourself.'),
+    T('打开文件夹','Open folder')).then(function(ok){if(ok)goBackups();});
 }
 async function goBackups(){
   if(busy)return;
@@ -388,10 +499,10 @@ function render(st){
   st0=st;
   var d=document.getElementById('acfDot'),t=document.getElementById('acfText');
   d.className='dot'+(st.acf_ok?'':' warn');
-  t.textContent=st.acf_ok?'已找到配置文件':'没找到 appworkshop_431960.acf，请确认已安装 Wallpaper Engine 或检查 Steam 库路径';
+  t.textContent=st.acf_ok?T('已找到配置文件','Config file found'):T('没找到 appworkshop_431960.acf，请确认已安装 Wallpaper Engine 或检查 Steam 库路径','appworkshop_431960.acf not found — check that Wallpaper Engine is installed and the Steam library path is correct');
   var sd=document.getElementById('steamDot'),sx=document.getElementById('steamText');
   sd.className='dot'+(st.steam==='running'?' warn':'');
-  sx.textContent=st.steam==='running'?'Steam 正在运行 —— 清理前需要先退出':'Steam 已退出，可以安全操作';
+  sx.textContent=st.steam==='running'?T('Steam 正在运行 —— 清理前需要先退出','Steam is running — quit it before cleaning'):T('Steam 已退出，可以安全操作','Steam is closed. Safe to proceed');
   document.getElementById('cacheSize').textContent=st.cache;
   document.getElementById('cacheDot').className='dot'+(st.cache.indexOf('0 GB')===0?'':' warn');
   // 有没下完的内容就提示先去暂停：13 秒内 Steam 就会开工，等它下完再清是白费带宽
@@ -408,25 +519,28 @@ function render(st){
     el.className='pick'+(multiMode?' multi':'')+(isOn?' on':'');el.dataset.idx=i+1;
     el.onclick=function(){pick(el,i+1);};
     // 「最近登录」只是一条参考信息：不自动选、不锁定、不用绿色，不暗示该选它（约定 3.7）
-    var tag=(st.known&&a.mine)?'<span class="taginfo">本机最近登录 · 仅供参考</span>':'';
+    var tag=(st.known&&a.mine)?'<span class="taginfo">'+T('本机最近登录 · 仅供参考','Last logged in here · for reference only')+'</span>':'';
     el.innerHTML='<span class="radio"></span><div><div class="who">'+esc(a.name)+tag+
-      '</div><div class="sub">'+a.count+' 张壁纸 · 账号尾号 '+esc(a.tail)+
-      '</div></div><div class="right">最近使用<br>'+esc(a.last)+'</div>';
+      '</div><div class="sub">'+a.count+T(' 张壁纸 · 账号尾号 ',' wallpapers · ID ending ')+esc(a.tail)+
+      '</div></div><div class="right">'+T('最近使用','Last used')+'<br>'+esc(a.last)+'</div>';
     box.appendChild(el);
   });
-  if(!accList.length){box.innerHTML='<div style="font-size:13px;color:#8a97a8">没有检测到订阅记录</div>';}
+  if(!accList.length){box.innerHTML='<div style="font-size:13px;color:#8a97a8">'+T('没有检测到订阅记录','No subscription records found')+'</div>';}
   var ph=document.getElementById('pickHint');
   if(ph){
-    var cn=esc(st.current_name||'这个账号');
+    var cn=esc(st.current_name||T('这个账号','this account'));
     if(multiMode){
-      ph.innerHTML='<b>多选模式：可以勾选多个要保留的账号</b>，没勾的账号记录会被清掉。'+
-        '拿不准就点右上角切回单选。';
+      ph.innerHTML=T('<b>多选模式：可以勾选多个要保留的账号</b>，没勾的账号记录会被清掉。拿不准就点右上角切回单选。',
+        '<b>Multi-select: tick every account you want to keep.</b> Records of unticked accounts are removed. If unsure, switch back to Single at the top right.');
     }else if(st.known&&st.current_in_list)
-      ph.innerHTML='工具看本机记录，最近登录的是「'+cn+'」，<b>仅供参考</b>。该保留哪个号由你决定，点一下选。';
+      ph.innerHTML=T('工具看本机记录，最近登录的是「'+cn+'」，<b>仅供参考</b>。该保留哪个号由你决定，点一下选。',
+        'Based on local records, the last account used here was \u201c'+cn+'\u201d, <b>for reference only</b>. Which one to keep is your call \u2014 click to select.');
     else if(st.known)
-      ph.innerHTML='本机最近登录的「'+cn+'」在这里没有订阅记录。请自己点选要保留的账号。';
+      ph.innerHTML=T('本机最近登录的「'+cn+'」在这里没有订阅记录。请自己点选要保留的账号。',
+        'The account last used here (\u201c'+cn+'\u201d) has no subscription records. Please pick the account to keep yourself.');
     else
-      ph.innerHTML='认不出本机最近登录的是哪个号。请自己点选要保留的账号；<b>选错会把自己的记录删掉</b>。';
+      ph.innerHTML=T('认不出本机最近登录的是哪个号。请自己点选要保留的账号；<b>选错会把自己的记录删掉</b>。',
+        'The tool can\u2019t tell which account was last used here. Pick the one to keep yourself \u2014 <b>choosing the wrong one deletes your own records</b>.');
   }
   renderOverview(st.overview);
   renderOrphans(st.orphans);
@@ -446,7 +560,7 @@ function pick(el,i){
 }
 function toggleMode(){
   multiMode=!multiMode;
-  document.getElementById('modeLabel').textContent=multiMode?'多选':'单选';
+  document.getElementById('modeLabel').textContent=multiMode?T('多选','Multi'):T('单选','Single');
   if(multiMode){
     // 从单选切过来：把当前选中的带进集合
     chosenSet={};
@@ -465,38 +579,39 @@ function renderChoices(){
 function pushLines(lines){(lines||[]).forEach(function(l){log(l[0],l[1]||'');});}
 async function callApi(name,arg){
   // 最后一道闸：即使按钮被绕过，通道没就绪也绝不发起跨进程调用
-  if(!apiReady){log('工具还在启动，请稍等一下再点。','tip');return {ok:false};}
+  if(!apiReady){log(T('工具还在启动，请稍等一下再点。','Still starting up — wait a moment and click again.'),'tip');return {ok:false};}
   var api=pyapi();
   if(!api||typeof api[name]!=='function'){
-    if(window.__WE_NATIVE__) log('工具还在启动，请稍等两秒再点一次。','tip');
-    else log('当前是界面预览，按钮不会真的执行。正式使用请双击 we-cleaner.exe。','dim');
+    if(window.__WE_NATIVE__) log(T('工具还在启动，请稍等两秒再点一次。','Still starting up — wait two seconds and click again.'),'tip');
+    else log(T('当前是界面预览，按钮不会真的执行。正式使用请双击 we-cleaner.exe。','This is a UI preview; buttons do nothing. Run we-cleaner.exe for real use.'),'dim');
     return {ok:false};
   }
   try{
     var job=(arg===undefined)?api[name]():api[name](arg);
     var r=await withTimeout(job,90000);
     if(r===null){
-      log('这一步用时太长，已停止等待。','tip');
-      info('时间有点久','操作没有返回结果。建议重新打开工具确认状态，文件可能已经处理完。');
+      log(T('这一步用时太长，已停止等待。','This step took too long — stopped waiting.'),'tip');
+      info(T('时间有点久','That took a while'),T('操作没有返回结果。建议重新打开工具确认状态，文件可能已经处理完。','No result came back. Reopen the tool to check the current state — the files may already be handled.'));
       return {ok:false};
     }
     pushLines(r.lines);
     if(r.state)render(r.state);
-    if(r.error)info('提示',r.error);
+    if(r.error)info(T('提示','Notice'),r.error);
     else if(r.rules)showRules();
-    else if(r.done)info('完成',r.done);
+    else if(r.done)info(T('完成','Done'),r.done);
     return r;
-  }catch(e){log('出错了：'+e,'tip');info('出错',String(e));return {ok:false};}
+  }catch(e){log(T('出错了：','Error: ')+e,'tip');info(T('出错','Error'),String(e));return {ok:false};}
 }
 async function refresh(){await callApi('refresh');}
 async function exitSteam(){
   if(busy)return;
-  if(!await ask('退出 Steam','帮你正常退出 Steam（不会强杀、不会丢下载）。\n确定吗？','退出 Steam'))return;
+  if(!await ask(T('退出 Steam','Quit Steam'),T('帮你正常退出 Steam（不会强杀、不会丢下载）。\n确定吗？',
+    'Quits Steam gracefully (no force-kill, no lost downloads).\nContinue?'),T('退出 Steam','Quit Steam')))return;
   setBusy(true);try{await callApi('exit_steam');}finally{setBusy(false);}
 }
 async function startSteam(){
   if(busy)return;
-  if(!await ask('启动 Steam','现在启动 Steam？','启动'))return;
+  if(!await ask(T('启动 Steam','Start Steam'),T('现在启动 Steam？','Start Steam now?'),T('启动','Start')))return;
   setBusy(true);try{await callApi('start_steam');}finally{setBusy(false);}
 }
 async function clean(){
@@ -508,10 +623,10 @@ async function clean(){
       if(chosenSet[a.tail]){keepIdx.push(i+1);keepCount+=a.count;keepNames.push(a.name);}
       else deleteCount+=a.count;
     });
-    if(!keepIdx.length){info('先选一下','请在上面至少勾选一个要保留的账号。');return;}
+    if(!keepIdx.length){info(T('先选一下','Pick one first'),T('请在上面至少勾选一个要保留的账号。','Tick at least one account to keep above.'));return;}
     arg=keepIdx;                       // 序号数组，后端按 order 取账号
   }else{
-    if(!chosen){info('先选一下','请先在上面点选要保留的账号。');return;}
+    if(!chosen){info(T('先选一下','Pick one first'),T('请先在上面点选要保留的账号。','Select the account you want to keep above.'));return;}
     var sel=accList[chosen-1];
     keepIdx=[chosen];keepCount=sel.count;keepNames=[sel.name];
     accList.forEach(function(a,i){if(i+1!==chosen)deleteCount+=a.count;});
@@ -521,30 +636,32 @@ async function clean(){
   var notice='';
   var allMine=keepIdx.every(function(i){return accList[i-1]&&accList[i-1].mine;});
   if(st0&&st0.known&&st0.current_in_list&&!allMine){
-    notice='\n\n注意：你选的账号里没有本机最近登录的「'+
-      (st0.current_name||'另一个账号')+'」。\n'+
-      '只有你能判断该保留哪个号，工具不会替你改。\n'+
-      '拿不准就点「取消」，先去 Steam 看一眼登录的是哪个号。';
+    notice='\n\n'+T('注意：你选的账号里没有本机最近登录的「'+(st0.current_name||T('另一个账号','another account'))+'」。',
+      'Note: the account you picked is not the one last used here (\u201c'+(st0.current_name||'another account')+'\u201d).')+'\n'+
+      T('只有你能判断该保留哪个号，工具不会替你改。\n拿不准就点「取消」，先去 Steam 看一眼登录的是哪个号。',
+        'Only you can decide which account to keep; the tool won\u2019t override you.\nIf unsure, hit Cancel and check in Steam which account is logged in.');
   }else if(st0&&!st0.known){
-    notice='\n\n⚠ 工具认不出本机最近登录的是哪个号，请核对上面的名字。选错会把自己的记录删掉。';
+    notice='\n\n'+T('⚠ 工具认不出本机最近登录的是哪个号，请核对上面的名字。选错会把自己的记录删掉。',
+      '⚠ The tool can\u2019t tell which account was last used here. Double-check the names above — choosing the wrong one deletes your own records.');
   }
-  var names=keepNames.map(function(n){return '「'+n+'」';}).join('、');
-  var modeLine=multiMode?'（多选模式）':'';
-  var ok=await ask('确认清理'+modeLine,
-    '将保留：'+names+' 共 '+keepCount+' 条记录，\n'+
-    '删除其他账号的 '+deleteCount+' 条记录。\n'+
-    (multiMode?'多条记录里若同时有你要保留和不要的账号，会改成只留你要的，壁纸保留。\n':'')+
-    notice+'\n\n会自动备份，随时可以还原。','开始清理');
+  var names=keepNames.map(function(n){return T('「'+n+'」','\u201c'+n+'\u201d');}).join(T('、',', '));
+  var modeLine=multiMode?T('（多选模式）',' (multi-select)'):'';
+  var ok=await ask(T('确认清理','Confirm cleaning')+modeLine,
+    T('将保留：','Keeping: ')+names+T(' 共 ',' — ')+keepCount+T(' 条记录，\n删除其他账号的 ',' records.\nRemoving ')+deleteCount+
+    T(' 条记录。\n',' records belonging to other accounts.\n')+
+    (multiMode?T('多条记录里若同时有你要保留和不要的账号，会改成只留你要的，壁纸保留。\n',
+      'Where a record lists both accounts you keep and accounts you don\u2019t, only your entries are kept and the wallpaper stays.\n'):'')+
+    notice+'\n\n'+T('会自动备份，随时可以还原。','A backup is created automatically and you can restore at any time.'),
+    T('开始清理','Start cleaning'));
   if(!ok)return;
   setBusy(true);try{await callApi('clean',arg);}finally{setBusy(false);}
 }
 async function clearCache(){
   if(busy)return;
-  var ok=await ask('手动清理下载缓存',
-    '这一步由你自己删，工具不替你删文件。\n\n'+
-    '点「点击前往」后会打开文件夹，并选中 431960 文件夹，按 Delete 删掉它就行。\n\n'+
-    '只删 431960 这一个文件夹；旁边的配置文件和 state_*.patch 不要动。',
-    '点击前往');
+  var ok=await ask(T('手动清理下载缓存','Clean the download cache manually'),
+    T('这一步由你自己删，工具不替你删文件。\n\n点「点击前往」后会打开文件夹，并选中 431960 文件夹，按 Delete 删掉它就行。\n\n只删 431960 这一个文件夹；旁边的配置文件和 state_*.patch 不要动。',
+      'You delete this yourself; the tool never deletes files for you.\n\nAfter you click Go, the folder opens with 431960 selected \u2014 press Delete to remove it.\n\nDelete only the 431960 folder; leave the config file and the state_*.patch files alone.'),
+    T('点击前往','Go'));
   if(!ok)return;
   busy=true;
   try{await callApi('open_cache_folder');}finally{busy=false;syncButtons();}
@@ -571,26 +688,32 @@ function watchCacheSize(){
 }
 async function restore(){
   if(busy)return;
-  var ok=await ask('还原备份acf文件','确定吗？','还原');
+  var ok=await ask(T('还原备份acf文件','Restore acf backup'),T('确定吗？','Continue?'),T('还原','Restore'));
   if(!ok)return;
   setBusy(true);try{await callApi('restore');}finally{setBusy(false);}
 }
 async function rebuildInstalled(){
   if(busy)return;
-  if(multiMode){info('请切回单选','「修复重复下载」一次只修一个账号。\n请把右上角开关切回「单选」再点这个按钮。');return;}
-  if(!chosen){info('先选一下','请先在上面点选「要修哪个账号」，再点这个按钮。');return;}
+  if(multiMode){info(T('请切回单选','Switch back to single'),T('「修复重复下载」一次只修一个账号。\n请把右上角开关切回「单选」再点这个按钮。',
+    '\u201cFix repeated downloads\u201d works on one account at a time.\nSwitch the toggle at the top right back to Single, then click again.'));return;}
+  if(!chosen){info(T('先选一下','Pick one first'),T('请先在上面点选「要修哪个账号」，再点这个按钮。',
+    'Select the account you want to fix above, then click this button.'));return;}
   var sel=accList[chosen-1];
-  var ok=await ask('修复重复下载',
-    '只对这一种情况有用：\n'+
-    '「'+sel.name+'」的壁纸文件都还在硬盘上，但 Steam 一直重复下载、下不完。\n\n'+
-    '做法：重建这个账号的「已装清单」，告诉 Steam 这些壁纸已经装好了。\n'+
-    '不会删任何壁纸、不会改订阅，别人的记录一个字不动；自动备份，能还原。\n\n'+
-    '重要：\n'+
-    '• 只把「'+sel.name+'」的 '+sel.count+' 张标成已安装，别的账号的记录一个字不动。\n'+
-    '• 请确认这个号就是正在重复下载的那个；选错了就取消，重新选。\n'+
-    '• 文件本来正常、或硬盘上没有对应壁纸文件，工具会拒绝，不会乱改。\n'+
-    '• 必须完全退出 Steam 才能修，修完启动 Steam 确认下载停了。\n\n'+
-    '确定继续吗？','继续修复');
+  var ok=await ask(T('修复重复下载','Fix repeated downloads'),
+    T('只对这一种情况有用：\n「'+sel.name+'」的壁纸文件都还在硬盘上，但 Steam 一直重复下载、下不完。\n\n'+
+      '做法：重建这个账号的「已装清单」，告诉 Steam 这些壁纸已经装好了。\n不会删任何壁纸、不会改订阅，别人的记录一个字不动；自动备份，能还原。\n\n'+
+      '重要：\n• 只把「'+sel.name+'」的 '+sel.count+' 张标成已安装，别的账号的记录一个字不动。\n'+
+      '• 请确认这个号就是正在重复下载的那个；选错了就取消，重新选。\n'+
+      '• 文件本来正常、或硬盘上没有对应壁纸文件，工具会拒绝，不会乱改。\n'+
+      '• 必须完全退出 Steam 才能修，修完启动 Steam 确认下载停了。\n\n确定继续吗？',
+      'This only fixes one situation://nthe wallpaper files for \u201c'+sel.name+'\u201d are all on disk, but Steam keeps re-downloading them and never finishes.\n\n'+
+      'What it does: rebuilds the \u201cinstalled list\u201d for this account, telling Steam these wallpapers are already installed.\n'+
+      'No wallpapers are deleted, subscriptions are unchanged, other accounts\u2019 records are untouched; a backup is made and you can restore.\n\n'+
+      'Important://n• Only the '+sel.count+' items of \u201c'+sel.name+'\u201d are marked installed; every other account is untouched.\n'+
+      '• Make sure this is the account that keeps re-downloading; if not, cancel and pick again.\n'+
+      '• If the files are fine, or the wallpaper folder is missing, the tool refuses rather than guessing.\n'+
+      '• Steam must be fully closed; start it afterwards to confirm the downloads stopped.\n\nContinue?'),
+    T('继续修复','Fix it'));
   if(!ok)return;
   setBusy(true);try{await callApi('rebuild_installed',chosen);}finally{setBusy(false);}
 }
@@ -601,9 +724,9 @@ function bootOnce(){
   if(!b)return;
   pushLines(b.lines);
   if(b.state)render(b.state);
-  if(b.error)info('提示',b.error);
+  if(b.error)info(T('提示','Notice'),b.error);
   else if(b.rules)showRules();
-  else if(b.done)info('完成',b.done);
+  else if(b.done)info(T('完成','Done'),b.done);
 }
 function syncButtons(){
   // 通道没连上之前，任何按钮都不许点；连上后主按钮还要等选账号
@@ -615,37 +738,44 @@ function syncButtons(){
   var rb=document.getElementById('rebuildBtn');
   if(rb){
     rb.disabled=!apiReady||busy||multiMode||!chosen;
-    rb.title=multiMode?'请切回单选后再用「修复重复下载」':'';
+    rb.title=multiMode?T('请切回单选后再用「修复重复下载」','Switch back to Single to use \u201cFix repeated downloads\u201d'):'';
   }
   var tip=document.getElementById('bootTip');
   if(tip)tip.style.display=apiReady?'none':'';
 }
 function markReady(){apiReady=true;syncButtons();}
 function previewMode(){
-  document.getElementById('acfText').textContent='界面预览（未连接工具程序）';
+  document.getElementById('acfText').textContent=T('界面预览（未连接工具程序）','UI preview (not connected to the app)');
   document.getElementById('cacheSize').textContent='—';
-  log('这是界面预览，只能看外观；点按钮不会执行任何操作。','dim');
-  log('正式使用请双击 we-cleaner.exe。','dim');
+  log(T('这是界面预览，只能看外观；点按钮不会执行任何操作。','This is a UI preview: you can look, but buttons do nothing.'),'dim');
+  log(T('正式使用请双击 we-cleaner.exe。','Run we-cleaner.exe for real use.'),'dim');
 }
-var NOTICE_TEXT=
-  '1. 改配置前 Steam 要完全退出，工具会自己检查，也能点「一键退出 Steam」。\n'+
-  '2. 360 / 电脑管家弹窗时选「允许」——不联网、不改云端订阅，不是病毒。\n'+
-  '3. 每次改动自动备份，出错点「还原备份acf文件」；下载缓存请自己在打开的文件夹里删除。\n'+
-  '4. 偶尔点 X 后进程会多等几秒才退出；窗口消失就说明关好了，不用管。';
+function noticeText(){
+  return T('1. 改配置前 Steam 要完全退出，工具会自己检查，也能点「一键退出 Steam」。\n'+
+    '2. 360 / 电脑管家弹窗时选「允许」——不联网、不改云端订阅，不是病毒。\n'+
+    '3. 每次改动自动备份，出错点「还原备份acf文件」；下载缓存请自己在打开的文件夹里删除。\n'+
+    '4. 偶尔点 X 后进程会多等几秒才退出；窗口消失就说明关好了，不用管。',
+    '1. Steam must be fully closed before the config is edited. The tool checks this itself; you can also click Quit Steam.\n'+
+    '2. If 360 Total Security or a similar suite pops up, choose Allow \u2014 the tool is offline, doesn\u2019t touch cloud subscriptions, and is not malware.\n'+
+    '3. A backup is created before every change; use Restore acf backup if something goes wrong. Delete the download cache yourself in the folder that opens.\n'+
+    '4. The process may take a few extra seconds to exit after you click X. If the window is gone, it\u2019s closed.');
+}
 function markNotice(){
   var api=pyapi();
   if(api&&typeof api.notice_seen==='function'){try{api.notice_seen();}catch(e){}}
 }
 function showNotice(){
-  modal('使用前请看一眼',NOTICE_TEXT,function(){markNotice();},'知道了',false);
+  modal(T('使用前请看一眼','Before you start'),noticeText(),function(){markNotice();},T('知道了','Got it'),false);
 }
+applyStatic();
 if(window.__WE_NATIVE__){
   // 首屏用 Python 预先嵌好的数据，不等 pywebview 注入，杜绝启动竞态
   bootOnce();
   var b=window.__WE_BOOT__||{};
   if(b.hint){
     setTimeout(function(){
-      info('上次自动关闭','上次工具因为「'+b.hint+'」自动关闭了。\n\n你的文件没有被改动，这次可以正常用。','知道了');
+      info(T('上次自动关闭','Closed automatically last time'),T('上次工具因为「'+b.hint+'」自动关闭了。\n\n你的文件没有被改动，这次可以正常用。',
+        'The tool shut itself down last time because of \u201c'+b.hint+'\u201d.\n\nNo files were changed; it should work normally now.'),T('知道了','Got it'));
     },300);
   }else if(b.show_notice){
     setTimeout(showNotice,300);
@@ -657,8 +787,8 @@ if(window.__WE_NATIVE__){
   var handshakeTried=false;
   function bootFail(){
     var tip=document.getElementById('bootTip');
-    if(tip){tip.textContent='没启动好，请关掉窗口重新打开。';tip.style.color='#b45309';}
-    log('按钮接口没有连上，请关闭窗口后重新打开。','tip');
+    if(tip){tip.textContent=T('没启动好，请关掉窗口重新打开。','Didn\u2019t start properly. Close this window and open it again.');tip.style.color='#b45309';}
+    log(T('按钮接口没有连上，请关闭窗口后重新打开。','The button backend didn\u2019t connect. Close this window and open it again.'),'tip');
   }
   function tryHandshake(){
     if(apiReady||handshakeTried)return;
@@ -666,8 +796,17 @@ if(window.__WE_NATIVE__){
     if(!api||typeof api.ready!=='function')return;
     handshakeTried=true;
     try{
+      // 语言以浏览器 localStorage 为准（标记文件可能过期）；同步给后端后再放行按钮
+      var syncLang=function(){
+        if(!api.set_lang)return Promise.resolve(null);
+        try{return withTimeout(api.set_lang(LANG),3000);}catch(e){return Promise.resolve(null);}
+      };
       withTimeout(api.ready(),10000).then(function(r){
-        if(r&&r.ok)markReady();else bootFail();
+        if(!(r&&r.ok)){bootFail();return;}
+        syncLang().then(function(lr){
+          if(lr&&lr.state)render(lr.state);
+          markReady();
+        },markReady);
       },bootFail);
     }catch(e){bootFail();}
   }

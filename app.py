@@ -32,6 +32,7 @@ _NOTICE_BASE = (os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA')
 NOTICE_FLAG = os.path.join(_NOTICE_BASE, 'we-cleaner-notice-seen')
 MEI_LIST = os.path.join(_NOTICE_BASE, 'we-cleaner-mei.txt')
 LAST_EXIT = os.path.join(_NOTICE_BASE, 'we-cleaner-last-exit.txt')
+LANG_FLAG = os.path.join(_NOTICE_BASE, 'we-cleaner-lang.txt')
 BOOT_READY = threading.Event()
 
 
@@ -109,6 +110,23 @@ sys.stderr = LOG
 
 import webview  # noqa: E402
 import clean_acf as core  # noqa: E402
+
+def _load_lang():
+    """启动时读上次选择的语言，让前端加载前的弹窗也能说对语言。"""
+    try:
+        with open(LANG_FLAG, encoding='utf-8') as f:
+            return 'en' if f.read().strip() == 'en' else 'zh'
+    except Exception:
+        return 'zh'
+
+
+LANG = _load_lang()   # 前端切换时通过 set_lang 同步并写回标记文件
+
+
+def T(zh, en):
+    """用户可见文案。内部日志、诊断输出不走这里。"""
+    return en if LANG == 'en' else zh
+
 
 APP_TITLE = '小红车清理工具'
 
@@ -227,7 +245,7 @@ def fit_window(want_w=800, want_h=740):
 
 def alert(text):
     try:
-        ctypes.windll.user32.MessageBoxW(0, text, APP_TITLE, 0x10)
+        ctypes.windll.user32.MessageBoxW(0, text, T(APP_TITLE, 'WE Cleaner'), 0x10)
     except Exception:
         _REAL_STDOUT.write(text + '\n') if _REAL_STDOUT else None
 
@@ -267,12 +285,116 @@ def safe(fn):
             except Exception:
                 state = None
             return {'ok': False,
-                    'lines': [['操作出错：%s' % e, 'tip'],
-                              ['没有改动任何文件。', 'dim']],
+                    'lines': [[T('操作出错：%s', 'Error: %s') % e, 'tip'],
+                              [T('没有改动任何文件。', 'No files were changed.'), 'dim']],
                     'state': state, 'done': None,
-                    'error': '出错了：%s\n\n没有改动任何文件。' % e}
+                    'error': T('出错了：%s\n\n没有改动任何文件。', 'Error: %s\n\nNo files were changed.') % e}
     wrap.__name__ = fn.__name__
     return wrap
+
+
+# 拒写原因的英文版。core.WriteRefused 带 code 和已格式化好的中文 msg，
+# 按 code 查表；表里没有的 code 退回中文原文，宁可显示中文也不糊成"校验失败"。
+REFUSE_EN = {
+    'steam_running': 'Steam is still running — the tool cannot edit this file.\n\n'
+                     'No files were changed. Right-click the Steam tray icon and choose Exit, then try again.',
+    'corrupt': 'This subscription file is structurally damaged (%s).\n\n'
+               'The tool will not modify a file it cannot verify.\n'
+               'Use "Restore acf backup", or send the file to the developer.\n\n'
+               'No files were changed.',
+    'unknown_shape': 'The config contains %d records in a format the tool does not recognise.\n\n'
+                     'No files were changed. Please send the config file to the developer.',
+    'count_mismatch': 'Expected to remove %d records but only matched %d — stopped.\n\n'
+                      'No files were changed.',
+    'cannot_read_id': 'Could not read the wallpaper IDs to remove — stopped.\n\n'
+                      'No files were changed.',
+    'parse_after': 'The edited content is not valid (%s) — stopped.\n\n'
+                   'No files were changed.',
+    'details_changed': 'The subscription details changed unexpectedly (expected %d fewer, got %d) — stopped.\n\n'
+                       'No files were changed.',
+    'installed_changed': 'The installed list changed unexpectedly (expected %d fewer, got %d) — stopped.\n\n'
+                         'No files were changed.',
+    'residue': 'Records from other accounts remain after the edit — stopped.\n\n'
+               'This usually means the file uses a format the tool does not recognise. '
+               'Please send the config file to the developer.\n\n'
+               'No files were changed.',
+}
+
+
+def rebuild_en(msg):
+    """core.rebuild_installed 返回的中文说明按开头特征换成英文。"""
+    import re
+    pairs = [
+        ('Steam 还在运行，不能改这个文件。',
+         'Steam is still running — the tool cannot edit this file.\n\n'
+         'Right-click the tray icon and choose Exit, make sure steam.exe and '
+         'steamwebhelper.exe are gone, then try again.\n\nNo files were changed.'),
+        ('这个文件里没有订阅明细',
+         'No subscription details (WorkshopItemDetails) in this file — nothing to fix.\n\n'
+         'No files were changed.'),
+        ('这个文件现在是正常的',
+         'This file looks fine (installed list has %s entries and no download is needed).\n\n'
+         'No fix is needed; using it on a healthy file can make things worse.\n'
+         'Only use this when wallpaper files are on disk but Steam keeps re-downloading them.\n\n'
+         'No files were changed.'),
+        ('订阅记录里有条目，但硬盘上找不到',
+         'There are subscription entries, but the wallpaper folders are missing on disk.\n\n'
+         'This fix cannot help — it only tells Steam "the files are already here". '
+         'If the files are genuinely missing, Steam will download them again anyway.\n\n'
+         'This is a normal first download; let Steam finish.\n\nNo files were changed.'),
+        ('找不到「已装清单」区块',
+         'The installed-list section is missing; the file format may have changed.\n\n'
+         'No files were changed.'),
+        ('已重建已装清单',
+         'Rebuilt the installed list with %s entries; NeedsDownload reset to zero.\nBackup: %s\n'),
+        ('这个文件结构有问题',
+         'This file has a structural problem; the tool will not edit it (%s).\n\n'
+         'No files were changed.'),
+        ('修复失败',
+         'Fix failed (%s).\n\nNo files were changed.'),
+    ]
+    for zh, en in pairs:
+        if msg.startswith(zh):
+            if zh == '这个文件现在是正常的':
+                m = re.search(r'已装清单 (\d+) 条', msg)
+                return en % (m.group(1) if m else '?')
+            if zh == '已重建已装清单':
+                head = msg.split('\n备份: ', 1)
+                m = re.search(r'已重建已装清单 (\d+) 条', head[0])
+                backup = head[1].split('\n', 1)[0] if len(head) > 1 else ''
+                out = en % (m.group(1) if m else '?', backup)
+                rest = '\n'.join(head[1].split('\n')[1:]) if len(head) > 1 else ''
+                k = re.search(r'跳过 (\d+) 条', rest)
+                if k:
+                    out += 'Skipped %s entries.\n' % k.group(1)
+                out += ('\nStart Steam and check the download list — the wallpapers should be gone.\n'
+                        'To undo: click Restore acf backup and pick this backup.')
+                return out
+            if zh in ('这个文件结构有问题', '修复失败'):
+                m = re.search(r'（([^（）]*)）|\(([^()]*)\)', msg)
+                detail = (m.group(1) or m.group(2)) if m else ''
+                # 括号内是 Python 异常详情，英文环境常见；中文的说明翻成英文，原文保留
+                return en % detail
+            return en
+    return msg
+
+
+def refuse_en(e):
+    """把 core.WriteRefused 的中文原因换成英文；按 code 从中文原文里取实参。"""
+    import re
+    tpl = REFUSE_EN.get(e.code)
+    if not tpl:
+        return e.msg
+    if '%' not in tpl:
+        return tpl
+    if e.code in ('corrupt', 'parse_after'):
+        m = re.search(r'（([^（）]*)）|\(([^()]*)\)', e.msg)
+        vals = [m.group(1) or m.group(2)] if m else []
+    else:
+        vals = [int(x) for x in re.findall(r'\d+', e.msg)]
+    if len(vals) >= tpl.count('%'):
+        return tpl % tuple(vals[:tpl.count('%')])
+    return tpl
 
 
 class Api:
@@ -375,22 +497,22 @@ class Api:
         for a in self.order:
             name, when = self.meta.get(a, ('', ''))
             accounts.append({
-                'name': name or ('账号 ' + self._tail(a)),
+                'name': name or (T('账号 ', 'Account ') + self._tail(a)),
                 'count': len(self.groups[a]),
-                'last': when or '未知',
+                'last': when or T('未知', 'unknown'),
                 'tail': self._tail(a),
                 'mine': bool(cur and a == cur),
             })
         cur_name = ''
         if cur:
-            cur_name = self.meta.get(cur, ('', ''))[0] or ('账号尾号 ' + self._tail(cur))
+            cur_name = self.meta.get(cur, ('', ''))[0] or (T('账号尾号 ', 'Account ending ') + self._tail(cur))
         cache = self._cache_size
         return {
             'acf': self.acf or '',
             'acf_ok': bool(self.acf),
             'steam': 'running' if core.steam_running() else 'stopped',
             'downloading': bool(self.downloading),
-            'cache': human(cache) if cache else '0 GB（已清理）',
+            'cache': human(cache) if cache else T('0 GB（已清理）', '0 GB (cleaned)'),
             'accounts': accounts,
             'known': bool(cur),
             'current_in_list': bool(cur and cur in self.groups),
@@ -422,46 +544,55 @@ class Api:
         state = self._state()
         lines = []
         if state['acf_ok']:
-            lines.append(['已找到配置文件', 'ok'])
-            lines.append(['配置文件里有 %d 个账号的订阅记录，共 %d 条' %
+            lines.append([T('已找到配置文件', 'Config file found'), 'ok'])
+            lines.append([T('配置文件里有 %d 个账号的订阅记录，共 %d 条',
+                          'The config file has subscriptions for %d accounts, %d items in total') %
                           (len(state['accounts']), sum(a['count'] for a in state['accounts'])), ''])
         else:
-            lines.append(['没找到 appworkshop_431960.acf，请确认已安装 Wallpaper Engine', 'tip'])
+            lines.append([T('没找到 appworkshop_431960.acf，请确认已安装 Wallpaper Engine',
+                         'appworkshop_431960.acf not found — check that Wallpaper Engine is installed'), 'tip'])
         if not state['webview2']:
-            lines.append(['警告：本机缺少 WebView2 运行库，界面可能无法显示', 'tip'])
+            lines.append([T('警告：本机缺少 WebView2 运行库，界面可能无法显示',
+                         'Warning: WebView2 runtime is missing — the interface may not display'), 'tip'])
         if state['libs'] > 1:
-            lines.append(['检测到多个游戏库，当前只处理第一个', 'tip'])
+            lines.append([T('检测到多个游戏库，当前只处理第一个',
+                         'Multiple Steam libraries found; only the first one is handled'), 'tip'])
         ov = state.get('overview') or {}
         if ov.get('ok') and ov.get('known') and ov.get('others'):
-            lines.append(['这台电脑登过 %d 个 Steam 账号，其中 %d 个不是你的，'
-                          '累计订过 %d 张壁纸' % (ov['logged'], ov['others'], ov['other_sum']), 'tip'])
+            lines.append([T('这台电脑登过 %d 个 Steam 账号，其中 %d 个不是你的，累计订过 %d 张壁纸',
+                          '%d Steam accounts have been used on this PC, %d of them are not yours, with %d wallpapers subscribed in total') %
+                          (ov['logged'], ov['others'], ov['other_sum']), 'tip'])
         if ov.get('ok') and ov.get('other_in_acf'):
-            lines.append(['⚠ 还有 %d 条别人的订阅记录留在配置里（配置被还原成旧版本、'
-                          '或那个账号再登录一次，这些壁纸会被整批下回来）'
-                          % ov['other_in_acf'], 'warn'])
+            lines.append([T('⚠ 还有 %d 条别人的订阅记录留在配置里（配置被还原成旧版本、或那个账号再登录一次，这些壁纸会被整批下回来）',
+                          '⚠ %d records from other accounts remain in the config. If the config is restored to an older copy, or that account logs in again, all of these wallpapers come back') %
+                          ov['other_in_acf'], 'warn'])
         return {'ok': True, 'lines': lines, 'state': state}
 
     # ---------- Steam ----------
     def _exit_steam(self, lines):
         if not core.steam_running():
-            lines.append(['Steam 已退出，可以安全操作', 'ok'])
+            lines.append([T('Steam 已退出，可以安全操作', 'Steam is closed. Safe to proceed'), 'ok'])
             return True
-        lines.append(['正在请求 Steam 正常退出（不会强杀、不会丢下载）…', 'tip'])
+        lines.append([T('正在请求 Steam 正常退出（不会强杀、不会丢下载）…',
+                         'Asking Steam to quit gracefully (no force-kill, no lost downloads)…'), 'tip'])
         try:
             os.startfile('steam://exit')
         except Exception as e:
-            lines.append(['steam://exit 不可用，改用关闭窗口消息', 'dim'])
+            lines.append([T('steam://exit 不可用，改用关闭窗口消息',
+                         'steam://exit unavailable; using window close messages instead'), 'dim'])
             diag('steam://exit failed: %r' % e)
         for i in range(14):
             if not core.steam_running():
-                lines.append(['Steam 已退出', 'ok'])
+                lines.append([T('Steam 已退出', 'Steam has exited'), 'ok'])
                 return True
             if i == 3:      # 约 1.6 秒后仍没退，走第二条路
                 n = core.close_steam_windows()
-                lines.append(['已向 Steam 主窗口发送关闭消息（%d 个窗口，正常退出）' % n, 'dim'])
+                lines.append([T('已向 Steam 主窗口发送关闭消息（%d 个窗口，正常退出）',
+                             'Sent close messages to %d Steam windows (graceful exit)') % n, 'dim'])
                 diag('WM_CLOSE sent to %d steam windows' % n)
             time.sleep(0.4)
-        lines.append(['仍未能自动退出，请在 Steam 窗口点 X 或从托盘右键退出后重试', 'tip'])
+        lines.append([T('仍未能自动退出，请在 Steam 窗口点 X 或从托盘右键退出后重试',
+                         'Steam did not exit. Close its window or right-click the tray icon to quit, then try again'), 'tip'])
         return False
 
     @safe
@@ -471,9 +602,10 @@ class Api:
         ok = self._exit_steam(lines)
         lines += LOG.drain()
         return self._result(ok, lines, self._state(),
-                            done='Steam 已退出。' if ok else None,
-                            error=('没能自动退出 Steam。\n请在 Steam 窗口右上角点 X，'
-                                   '或托盘图标右键 → 退出，然后重试。\n\n没有改动任何文件。')
+                            done=T('Steam 已退出。', 'Steam has exited.') if ok else None,
+                            error=(T('没能自动退出 Steam。\n请在 Steam 窗口右上角点 X，'
+                                     '或托盘图标右键 → 退出，然后重试。\n\n没有改动任何文件。',
+                                     'Could not quit Steam automatically.\nClose the Steam window, or right-click the tray icon and choose Exit, then try again.\n\nNo files were changed.'))
                             if not ok else None)
 
     @safe
@@ -481,19 +613,19 @@ class Api:
         LOG.clear()
         lines = []
         if core.steam_running():
-            lines.append(['Steam 已经在运行了', ''])
-            return self._result(True, lines, self._state(), done='Steam 已经在运行。')
+            lines.append([T('Steam 已经在运行了', 'Steam is already running'), ''])
+            return self._result(True, lines, self._state(), done=T('Steam 已经在运行。', 'Steam is already running.'))
         exe = steam_exe()
         if not exe:
-            return self._result(False, [['没找到 steam.exe', 'tip']], self._state(),
-                                error='没找到 Steam 主程序，请手动启动。')
+            return self._result(False, [[T('没找到 steam.exe', 'steam.exe not found'), 'tip']], self._state(),
+                                error=T('没找到 Steam 主程序，请手动启动。', 'steam.exe not found — please start Steam manually.'))
         try:
             subprocess.Popen([exe], close_fds=True)
-            lines.append(['正在启动 Steam…', 'ok'])
-            return self._result(True, lines, self._state(), done='Steam 已启动。')
+            lines.append([T('正在启动 Steam…', 'Starting Steam…'), 'ok'])
+            return self._result(True, lines, self._state(), done=T('Steam 已启动。', 'Steam started.'))
         except Exception as e:
-            return self._result(False, [['启动失败：%s' % e, 'tip']], self._state(),
-                                error='启动失败：%s' % e)
+            return self._result(False, [[T('启动失败：%s', 'Failed to start: %s') % e, 'tip']], self._state(),
+                                error=T('启动失败：%s', 'Failed to start: %s') % e)
 
     # ---------- 主流程 ----------
     @safe
@@ -501,8 +633,8 @@ class Api:
         LOG.clear()
         lines = []
         if not self.acf or not self.order:
-            return self._result(False, [['没找到配置文件或订阅记录', 'tip']], self._state(),
-                                error='没找到配置文件或订阅记录。')
+            return self._result(False, [[T('没找到配置文件或订阅记录', 'Config or subscription records not found'), 'tip']], self._state(),
+                                error=T('没找到配置文件或订阅记录。', 'Config or subscription records not found.'))
         # idx 可以是单个序号（单选），也可以是序号数组（多选，保留多个账号）
         try:
             if isinstance(idx, (list, tuple)):
@@ -510,8 +642,8 @@ class Api:
             else:
                 keep_accounts = [self.order[int(idx) - 1]]
         except (ValueError, IndexError, TypeError):
-            return self._result(False, [['请先选择账号', 'tip']], self._state(),
-                                error='请先在上面点选「你自己的账号」。')
+            return self._result(False, [[T('请先选择账号', 'Select an account first'), 'tip']], self._state(),
+                                error=T('请先在上面点选「你自己的账号」。', 'Select your own account above first.'))
 
         # 认得出「最近登录的账号」也绝不替用户决定保留谁（约定 3.7）。
         # 那条信息只用于界面展示和确认框提醒，后端不拦截、不改写用户的选择。
@@ -522,65 +654,72 @@ class Api:
         try:
             text, nl, bom = core.read_text(self.acf)
         except OSError:
-            return self._result(False, [['配置文件读取失败', 'warn']], self._state(),
-                                error='配置文件读不出来，已停止。\n\n没有任何文件被改动。')
+            return self._result(False, [[T('配置文件读取失败', 'Failed to read config'), 'warn']], self._state(),
+                                error=T('配置文件读不出来，已停止。\n\n没有任何文件被改动。',
+                                        'The config file could not be read; stopped.\n\nNo files were changed.'))
         # unmatched_details 的 mine 支持集合：多保留账号时，全属于保留账号的畸形记录不算读不懂
         bad = [x for x in core.unmatched_details(text, mine=None)
                if not set(core.split_ids(x[0])) <= set(keep_accounts)]
         if bad:
             # 运行日志要能当"诊断报告"截图发人：写清楚几条、长什么样、可能是什么原因。
             # 片段已由 core 打码，不含原样账号 ID。
-            lines.append(['配置里有 %d 条记录工具读不懂，已停止' % len(bad), 'warn'])
-            lines.append(['下面是它们的写法（数字已打码），把这一屏截图发给开发者就能定位：', 'dim'])
+            lines.append([T('配置里有 %d 条记录工具读不懂，已停止',
+                             '%d records in the config could not be read; stopped') % len(bad), 'warn'])
+            lines.append([T('下面是它们的写法（数字已打码），把这一屏截图发给开发者就能定位：',
+                             'Their raw form is shown below (numbers masked). Screenshot this screen for the developer:'), 'dim'])
             for i, (_, frag) in enumerate(bad[:6], 1):
-                lines.append(['  第 %d 条：%s' % (i, frag), 'dim'])
+                lines.append([T('  第 %d 条：%s', '  #%d: %s') % (i, frag), 'dim'])
             if len(bad) > 6:
-                lines.append(['  ……还有 %d 条，写法类似' % (len(bad) - 6), 'dim'])
-            lines.append(['常见原因：记录里多了一层小括号 / 文件末尾少了换行 / 一格写了多个账号。', 'dim'])
-            lines.append(['没有改动任何文件，Steam 也没有被关闭。', 'dim'])
+                lines.append([T('  ……还有 %d 条，写法类似', '  ... and %d more with a similar form') % (len(bad) - 6), 'dim'])
+            lines.append([T('常见原因：记录里多了一层小括号 / 文件末尾少了换行 / 一格写了多个账号。',
+                             'Common causes: an extra pair of parentheses, a missing final newline, or multiple accounts in one slot.'), 'dim'])
+            lines.append([T('没有改动任何文件，Steam 也没有被关闭。',
+                             'No files were changed, and Steam was not closed.'), 'dim'])
             return self._result(False, lines, self._state(),
                                 error=core.unknown_shape_message(len(bad), self.acf))
         if not self._exit_steam(lines):
             lines += LOG.drain()
             return self._result(False, lines, self._state(),
-                                error=('没能自动退出 Steam。\n请在 Steam 窗口右上角点 X，'
-                                       '或托盘图标右键 → 退出，然后重试。\n\n没有改动任何文件。'))
+                                error=T('没能自动退出 Steam。\n请在 Steam 窗口右上角点 X，或托盘图标右键 → 退出，然后重试。\n\n没有改动任何文件。',
+                                       'Could not quit Steam automatically.\nClose the Steam window, or right-click the tray icon and choose Exit, then try again.\n\nNo files were changed.'))
         _, _, g = core.analyse(text)
         # 条数要用 plan_ops 去重：一条共享记录会同时算进多个账号，
         # 把各账号列表长度相加会多算、导致和实际匹配数对不上而拒写。
         n, n_shared = core.plan_ops(text, keep_accounts)
         keep_count = sum(len(g.get(a, [])) for a in keep_accounts)
         if n == 0 and n_shared == 0:
-            lines.append(['没有别的账号记录，已经是干净的', 'ok'])
-            return self._result(True, lines, self._state(), done='没有别的账号记录，不用清理。')
-        msg = '将删除其他账号 %d 条' % n
+            lines.append([T('没有别的账号记录，已经是干净的', 'No records from other accounts — already clean'), 'ok'])
+            return self._result(True, lines, self._state(), done=T('没有别的账号记录，不用清理。', 'No records from other accounts — nothing to clean.'))
+        msg = T('将删除其他账号 %d 条', 'Removing %d records from other accounts') % n
         if n_shared:
-            msg += '，另有 %d 条共享记录改成只留你选的号' % n_shared
-        lines.append([msg + '，保留你的 %d 条' % keep_count, 'tip'])
+            msg += T('，另有 %d 条共享记录改成只留你选的号',
+                     '; %d shared records will be changed to keep only your account') % n_shared
+        lines.append([msg + T('，保留你的 %d 条', '; keeping %d of yours') % keep_count, 'tip'])
         try:
             ok = core.apply_changes(self.acf, text, nl, bom, keep_accounts, n, ask=False)
         except core.WriteRefused as e:
             # 拒写必须原样告诉用户，不能糊成"校验没通过"，更不能当成功。
             # 以前日志只留第一行，用户截图帮不上忙；现在整段原因都进运行日志。
             lines += LOG.drain()
-            for ln in e.msg.split('\n'):
+            msg = refuse_en(e) if LANG == 'en' else e.msg
+            for ln in msg.split('\n'):
                 if ln.strip():
                     lines.append([ln, 'warn'])
-            return self._result(False, lines, self._state(), error=e.msg)
+            return self._result(False, lines, self._state(), error=msg)
         lines += LOG.drain()
         if ok:
             self._scan()
             res = self._result(
                 True, lines, self._state(),
-                done='清理完成：删除 %d 条%s，保留 %d 条。\n'
-                     '已装清单里对应的记录也一并删掉了，Steam 不会再认定它们该下载。\n'
-                     '备份已保存在配置文件旁边。'
-                     % (n, ('、共享记录改成只留你选的号 %d 条' % n_shared) if n_shared else '', keep_count))
+                done=T('清理完成：删除 %d 条%s，保留 %d 条。\n已装清单里对应的记录也一并删掉了，Steam 不会再认定它们该下载。\n备份已保存在配置文件旁边。',
+                     'Cleaned: removed %d records%s, kept %d.\nThe matching entries in the installed list were removed too, so Steam no longer considers them needed.\nA backup was saved next to the config file.')
+                     % (n, (T('、共享记录改成只留你选的号 %d 条',
+                              '; %d shared records changed to keep only your account') % n_shared) if n_shared else '', keep_count))
             # 前端见到 rules 就弹「清理后要注意什么」，而不是普通完成框
             res['rules'] = True
             return res
         return self._result(False, lines, self._state(),
-                            error='已取消，文件没有改动。')
+                            error=T('已取消，文件没有改动。', 'Cancelled — no files were changed.'))
 
     # ---------- 打开缓存文件夹（由用户自己删） ----------
     @safe
@@ -599,9 +738,10 @@ class Api:
         dl = os.path.join(steamapps, 'workshop', 'downloads') if steamapps else None
         folder = os.path.join(dl, '431960') if dl else None
         if not dl or not os.path.isdir(dl):
-            return self._result(False, [['没找到下载缓存所在的文件夹', 'tip']],
+            return self._result(False, [[T('没找到下载缓存所在的文件夹', 'Download cache folder not found'), 'tip']],
                                 self._state(),
-                                error='没找到下载缓存目录，请检查 Steam 库路径。')
+                                error=T('没找到下载缓存目录，请检查 Steam 库路径。',
+                                        'Download cache folder not found — check the Steam library path.'))
         target = folder if os.path.isdir(folder) else dl
         opened = False
         try:
@@ -615,14 +755,17 @@ class Api:
             except Exception as e:
                 diag('OPEN_FOLDER failed: %r' % e)
         if not opened:
-            return self._result(False, [['打开文件夹失败', 'tip']], self._state(),
-                                error=('没能打开文件夹。请自己到 Steam 库的 '
-                                       'workshop\\downloads 里删除 431960。'))
+            return self._result(False, [[T('打开文件夹失败', 'Failed to open folder'), 'tip']], self._state(),
+                                error=T('没能打开文件夹。请自己到 Steam 库的 workshop\\downloads 里删除 431960。',
+                                        'Could not open the folder. Go to workshop\\downloads in your Steam library and delete 431960 yourself.'))
         if os.path.isdir(folder):
-            lines.append(['已打开文件夹并选中 431960，按 Delete 删掉它即可', 'ok'])
-            lines.append(['只删 431960 这个文件夹；旁边的配置文件和 state_*.patch 不要动', 'tip'])
+            lines.append([T('已打开文件夹并选中 431960，按 Delete 删掉它即可',
+                            'Opened the folder with 431960 selected — press Delete to remove it'), 'ok'])
+            lines.append([T('只删 431960 这个文件夹；旁边的配置文件和 state_*.patch 不要动',
+                            'Delete only the 431960 folder; leave the config file and state_*.patch files alone'), 'tip'])
         else:
-            lines.append(['已打开 downloads 文件夹，目前没有 431960 下载缓存', 'ok'])
+            lines.append([T('已打开 downloads 文件夹，目前没有 431960 下载缓存',
+                            'Opened the downloads folder — no 431960 cache at the moment'), 'ok'])
         lines += LOG.drain()
         # 不返回 done：打开文件夹就是终点，不再弹「完成」窗口
         return self._result(True, lines, self._state())
@@ -639,7 +782,7 @@ class Api:
         self.cache_targets = [folder] if folder and os.path.isdir(folder) else []
         self._cache_size = sum(size_of(p) for p in self.cache_targets)
         return {'cache': human(self._cache_size) if self._cache_size
-                else '0 GB（已清理）'}
+                else T('0 GB（已清理）', '0 GB (cleaned)')}
 
     # ---------- 孤儿目录（只打开，绝不代删） ----------
     @safe
@@ -657,17 +800,18 @@ class Api:
         except (TypeError, ValueError):
             i = 0
         if not self.orphans:
-            return self._result(False, [['没有发现无主残留', 'ok']], self._state(),
-                                error='现在没有可清理的无主残留。')
+            return self._result(False, [[T('没有发现无主残留', 'No orphaned folders found'), 'ok']], self._state(),
+                                error=T('现在没有可清理的无主残留。', 'No orphaned folders to clean.'))
         if i < 1 or i > len(self.orphans):
-            return self._result(False, [['编号超出范围', 'tip']], self._state(),
-                                error='请重新点一次「前往删除」。')
+            return self._result(False, [[T('编号超出范围', 'Out of range'), 'tip']], self._state(),
+                                error=T('请重新点一次「前往删除」。', 'Click Go to folder again.'))
         o = self.orphans[i - 1]
         path = o['path']
         if not os.path.isdir(path):
             self._scan()
-            return self._result(False, [['这个目录已经不在磁盘上了', 'ok']], self._state(),
-                                error='这个目录已经不在了，界面已按最新状态刷新。')
+            return self._result(False, [[T('这个目录已经不在磁盘上了', 'This folder is no longer on disk'), 'ok']], self._state(),
+                                error=T('这个目录已经不在了，界面已按最新状态刷新。',
+                                        'The folder is gone; the interface has been refreshed.'))
         opened = False
         try:
             subprocess.Popen(['explorer.exe', '/select,' + os.path.normpath(path)])
@@ -680,11 +824,14 @@ class Api:
                 diag('OPEN_ORPHAN failed: %r' % e)
         if not opened:
             return self._result(
-                False, [['打开文件夹失败', 'tip']], self._state(),
-                error=('没能打开文件夹。请自己到 Steam 库的 '
-                       'workshop\\content\\431960 里删掉 %s。' % o['id']))
-        lines.append(['已打开并选中 %s，按 Delete 删掉它即可' % o['id'], 'ok'])
-        lines.append(['这个目录 Steam 完全不认识，删了不会重新下载', 'tip'])
+                False, [[T('打开文件夹失败', 'Failed to open folder'), 'tip']], self._state(),
+                error=T('没能打开文件夹。请自己到 Steam 库的 workshop\\content\\431960 里删掉 %s。',
+                       'Could not open the folder. Go to workshop\\content\\431960 in your Steam library and delete %s yourself.')
+                       % o['id'])
+        lines.append([T('已打开并选中 %s，按 Delete 删掉它即可',
+                        'Opened the folder with %s selected — press Delete to remove it') % o['id'], 'ok'])
+        lines.append([T('这个目录 Steam 完全不认识，删了不会重新下载',
+                        'Steam does not track this folder — deleting it will not trigger a re-download'), 'tip'])
         lines += LOG.drain()
         return self._result(True, lines, self._state())
 
@@ -717,8 +864,8 @@ class Api:
         LOG.clear()
         lines = []
         if not self.backups:
-            return self._result(False, [['没有旧备份', 'ok']], self._state(),
-                                error='现在没有旧备份，不用清理。')
+            return self._result(False, [[T('没有旧备份', 'No old backups'), 'ok']], self._state(),
+                                error=T('现在没有旧备份，不用清理。', 'No old backups to clean.'))
         folder = os.path.dirname(self.backups[0]['path'])
         opened = False
         try:
@@ -733,13 +880,15 @@ class Api:
                 diag('OPEN_BACKUPS explorer failed: %r' % e2)
         if not opened:
             return self._result(
-                False, [['打开文件夹失败', 'tip']], self._state(),
-                error=('没能打开文件夹。请自己打开这个位置：\n%s\n\n'
-                       '删掉里面文件名带 .bak- 的备份，别动没有后缀的配置文件本体。'
-                       % folder))
-        lines.append(['已打开备份所在文件夹：%s' % folder, 'ok'])
-        lines.append(['把文件名带 .bak- 或 .before-restore- 的备份选中按 Delete 即可', 'tip'])
-        lines.append(['只删这些备份，别动没有后缀的那个配置文件本体', 'tip'])
+                False, [[T('打开文件夹失败', 'Failed to open folder'), 'tip']], self._state(),
+                error=T('没能打开文件夹。请自己打开这个位置：\n%s\n\n删掉里面文件名带 .bak- 的备份，别动没有后缀的配置文件本体。',
+                       'Could not open the folder. Open this location yourself://n%s//n//nDelete the backups with .bak- in their names; leave the config file itself (no suffix).')
+                       % folder)
+        lines.append([T('已打开备份所在文件夹：%s', 'Opened the backup folder: %s') % folder, 'ok'])
+        lines.append([T('把文件名带 .bak- 或 .before-restore- 的备份选中按 Delete 即可',
+                        'Select the backups with .bak- or .before-restore- in their names and press Delete'), 'tip'])
+        lines.append([T('只删这些备份，别动没有后缀的那个配置文件本体',
+                        'Delete only those backups — leave the config file itself (no suffix)'), 'tip'])
         lines += LOG.drain()
         return self._result(True, lines, self._state())
 
@@ -761,18 +910,21 @@ class Api:
         LOG.clear()
         lines = []
         if not self.acf:
-            return self._result(False, [['没找到配置文件', 'tip']], self._state(),
-                                error='没找到配置文件。')
+            return self._result(False, [[T('没找到配置文件', 'Config file not found'), 'tip']], self._state(),
+                                error=T('没找到配置文件。', 'Config file not found.'))
         if core.steam_running():
-            return self._result(False, [['Steam 正在运行，请先退出', 'tip']], self._state(),
-                                error='请先退出 Steam 再还原配置文件。')
+            return self._result(False, [[T('Steam 正在运行，请先退出', 'Steam is running — quit it first'), 'tip']], self._state(),
+                                error=T('请先退出 Steam 再还原配置文件。',
+                                        'Quit Steam before restoring the config file.'))
         ok = core.do_restore(self.acf)
         lines += LOG.drain()
         if not ok:
             return self._result(False, lines, self._state(),
-                                error='还原没有成功，具体原因写在下面的运行日志里。\n\n没有改动任何文件。')
+                                error=T('还原没有成功，具体原因写在下面的运行日志里。\n\n没有改动任何文件。',
+                                'Restore failed — see the run log below for details.\n\nNo files were changed.'))
         self._scan()
-        return self._result(True, lines, self._state(), done='已还原上一次的配置文件备份。')
+        return self._result(True, lines, self._state(), done=T('已还原上一次的配置文件备份。',
+                                                               'Restored the most recent config backup.'))
 
     @safe
     def rebuild_installed(self, idx):
@@ -784,27 +936,48 @@ class Api:
         LOG.clear()
         lines = []
         if not self.acf or not self.order:
-            return self._result(False, [['没找到配置文件或订阅记录', 'tip']], self._state(),
-                                error='没找到配置文件或订阅记录。')
+            return self._result(False, [[T('没找到配置文件或订阅记录', 'Config or subscription records not found'), 'tip']], self._state(),
+                                error=T('没找到配置文件或订阅记录。', 'Config or subscription records not found.'))
         try:
             mine = self.order[int(idx) - 1]
         except (ValueError, IndexError, TypeError):
-            return self._result(False, [['请先选择账号', 'tip']], self._state(),
-                                error='请先在上面点选「要修哪个账号」，再点这个按钮。')
-        lines.append(['这个修复只处理「壁纸文件还在、却一直重复下载」的情况', 'tip'])
-        lines.append(['按你选的账号（尾号 %s）重建，不动别人的记录、不删壁纸' % self._tail(mine), 'dim'])
+            return self._result(False, [[T('请先选择账号', 'Select an account first'), 'tip']], self._state(),
+                                error=T('请先在上面点选「要修哪个账号」，再点这个按钮。',
+                                        'Select the account to fix above, then click this button.'))
+        lines.append([T('这个修复只处理「壁纸文件还在、却一直重复下载」的情况',
+                         'This fix only handles one case: wallpaper files are on disk but Steam keeps re-downloading them'), 'tip'])
+        lines.append([T('按你选的账号（尾号 %s）重建，不动别人的记录、不删壁纸',
+                         'Rebuilding for the account you selected (ending %s); other accounts and wallpaper files are untouched')
+                      % self._tail(mine), 'dim'])
         # 只提醒、不替用户决定：当前登录的是谁 ≠ 该修谁（约定 3.7 同源）
         cur = self._current_account_id()
         if cur and cur != mine:
-            lines.append(['提醒：本机最近登录的是另一个账号，你选的不是它', 'warn'])
-            lines.append(['如果正在下载的是那个号的壁纸，点错了；这功能不清理别人账号', 'tip'])
+            lines.append([T('提醒：本机最近登录的是另一个账号，你选的不是它',
+                            'Note: the account last used here is a different one — you did not pick it'), 'warn'])
+            lines.append([T('如果正在下载的是那个号的壁纸，点错了；这功能不清理别人账号',
+                            'If the account being downloaded is that one, you picked the wrong one; this function does not clean other accounts'), 'tip'])
         ok, msg = core.rebuild_installed(self.acf, mine)
+        if LANG == 'en':
+            msg = rebuild_en(msg)
         lines += LOG.drain()
         lines.append([msg, 'ok' if ok else 'warn'])
         if not ok:
             return self._result(False, lines, self._state(), error=msg)
         self._scan()
         return self._result(True, lines, self._state(), done=msg)
+
+    # ---------- 语言 ----------
+    @safe
+    def set_lang(self, lang):
+        """前端切换语言时同步后端；返回新 state，让账号名/时间等也跟着变。"""
+        global LANG
+        LANG = 'en' if lang == 'en' else 'zh'
+        try:
+            with open(LANG_FLAG, 'w', encoding='utf-8') as f:
+                f.write(LANG)
+        except Exception as e:
+            diag('lang flag failed: %r' % e)
+        return {'ok': True, 'state': self._state()}
 
     # ---------- 启动握手 ----------
     @safe
@@ -845,7 +1018,7 @@ def selftest():
     methods = ['refresh', 'exit_steam', 'start_steam', 'clean', 'open_cache_folder',
                'cache_status', 'open_orphan', 'orphans_status',
                'open_backups', 'backups_status',
-               'restore', 'notice_seen', 'ready']
+               'restore', 'notice_seen', 'ready', 'set_lang']
     for m in methods:
         assert callable(getattr(api, m)), m
     out.write('selftest: api 方法齐全（%d 个）\n' % len(methods))
@@ -1012,7 +1185,7 @@ def _memory_guard():
             over += 1
             if over >= 3:
                 diag('MEMORY GUARD force exit: %.0f MB' % (ws / 1024 ** 2))
-                _note_abnormal_exit('内存占用异常')
+                _note_abnormal_exit(T('内存占用异常', 'Memory usage too high'))
                 os._exit(0)
         else:
             over = 0
@@ -1039,15 +1212,12 @@ def _boot_guard():
                 diag('WINDOW visible, waiting for page')
             elif time.monotonic() - first_seen >= 15:
                 diag('BOOT BLANK: window visible but page never loaded')
-                alert('界面显示不出来（白屏）。\n\n'
-                      '按 Ctrl+Shift+Esc 打开任务管理器，看有没有「Microsoft Edge WebView2」进程：\n'
-                      '• 没有 → 电脑缺 WebView2 运行库，到微软官网安装「WebView2 Runtime 常青版」，装完重开。\n'
-                      '• 有 → 把 we-cleaner.exe 加入 360 / 腾讯管家等安全软件的白名单，再重开。\n\n'
-                      '下载页也有图文说明。')
+                alert(T('界面显示不出来（白屏）。\n\n按 Ctrl+Shift+Esc 打开任务管理器，看有没有「Microsoft Edge WebView2」进程：\n• 没有 → 电脑缺 WebView2 运行库，到微软官网安装「WebView2 Runtime 常青版」，装完重开。\n• 有 → 把 we-cleaner.exe 加入 360 / 腾讯管家等安全软件的白名单，再重开。\n\n下载页也有图文说明。',
+                  'The interface will not display (blank screen).\n\nPress Ctrl+Shift+Esc to open Task Manager and look for a Microsoft Edge WebView2 process://n• Not there → WebView2 runtime is missing. Install WebView2 Runtime (Evergreen) from Microsoft and reopen.\n• There → add we-cleaner.exe to the whitelist of 360 / Tencent PC Manager and reopen.\n\nThe download page also has illustrated instructions.'))
                 return                     # 不 os._exit，避免误报时打断正常界面
         time.sleep(0.5)
     diag('BOOT TIMEOUT: no window appeared, force exit')
-    _note_abnormal_exit('上次没启动成功')
+    _note_abnormal_exit(T('上次没启动成功', 'The tool did not start last time'))
     os._exit(0)
 
 
@@ -1091,14 +1261,13 @@ def main():
     diag('WebView2 ok=%s version=%s' % (wv_ok, wv_ver or '未知'))
     if not wv_ok:
         diag('STOP  no WebView2')
-        alert('缺少 WebView2 运行库，界面无法显示。\n\n'
-              '请到微软官网搜索「WebView2 Runtime 常青版」安装（约 2 MB），然后重新打开本工具。')
+        alert(T('缺少 WebView2 运行库，界面无法显示。\n\n请到微软官网搜索「WebView2 Runtime 常青版」安装（约 2 MB），然后重新打开本工具。',
+              'WebView2 runtime is missing — the interface cannot display.\n\nSearch for WebView2 Runtime (Evergreen) on the Microsoft website, install it (about 2 MB), then reopen this tool.'))
         return
     try:
         if wv_ver and int(wv_ver.split('.')[0]) < 100:
-            alert('检测到 WebView2 版本较旧（%s），界面可能白屏或显示异常。\n\n'
-                  '建议到微软官网安装最新的「WebView2 Runtime 常青版」后重试。\n\n'
-                  '如果现在能正常显示，关掉这个提示继续用即可。' % wv_ver)
+            alert(T('检测到 WebView2 版本较旧（%s），界面可能白屏或显示异常。\n\n建议到微软官网安装最新的「WebView2 Runtime 常青版」后重试。\n\n如果现在能正常显示，关掉这个提示继续用即可。',
+                  'An older WebView2 version was detected (%s); the interface may be blank or behave oddly.\n\nInstall the latest WebView2 Runtime (Evergreen) from Microsoft and try again.\n\nIf it displays fine now, just close this message and keep using the tool.') % wv_ver)
     except Exception:
         pass
     api = Api()
@@ -1117,7 +1286,7 @@ def main():
         html = html.replace('</head>', inject + '</head>', 1)
     except Exception as e:
         diag('BOOT inject failed: %r' % e)
-        alert('界面文件缺失：%s' % e)
+        alert(T('界面文件缺失：%s', 'Interface file missing: %s') % e)
         return
     win_w, win_h = fit_window(800, 740)
     diag('WINDOW size %dx%d' % (win_w, win_h))
