@@ -53,7 +53,7 @@ The split of duties is simple:
 |---|---|---|
 | **Your own account**, you just want to save disk space | **Steam's built-in toggle** | Officially supported, one click, no files edited |
 | **Leftovers from someone else's account** (they logged in, their wallpapers landed on your disk) | **This tool** | The built-in list only shows subscriptions of the **currently logged-in** account (it does support ticking a batch, to be fair). It doesn't delete files already downloaded, doesn't touch the local records, and doesn't give back the space already used |
-| You want the records gone so Steam stops treating the files as its own | **This tool** | The built-in toggle only stops loading and downloading; it never frees space already used |
+| **Their wallpapers already landed on your disk** | **This tool** | Clear the records so Steam stops downloading them, then open the folder as the app tells you and delete the files yourself — that is the only way to get the space back. The built-in toggle only stops loading and downloading; it never frees space already used |
 
 In one line: **the built-in toggle is for your own account, this tool is for other people's** — which is exactly why it exists.
 
@@ -99,11 +99,11 @@ No logs, no command line — just two checks:
 
 If someone logs into their account on this machine again, the items will come back — run **Clean now** again. This is not a one-time fix.
 
-Steam client updates may change the acf structure. When that happens the tool stops with "verification failed, aborted" instead of deleting the wrong thing. Note that Steam's own acf has one extra `}` at the top level, so the check compares bracket deltas before and after, rather than requiring a perfectly balanced file.
+Steam client updates may change the acf structure. When that happens the tool checks first, explains why, and stops instead of deleting the wrong thing. Note that Steam's own acf has one extra `}` at the top level, so the check compares bracket deltas before and after, rather than requiring a perfectly balanced file.
 
 ## Things not to do
 
-- **Don't manually delete wallpaper files inside `content\431960`** — Steam will download them again and then clean up after itself.
+- **Don't manually delete wallpaper files inside `content\431960`** — while the subscription records remain, Steam sees them as missing and downloads them again, so you would just be deleting them twice.
 - This is an unsupported local-cache operation; the backup stays, so you can always roll back.
 
 ## Source and build
