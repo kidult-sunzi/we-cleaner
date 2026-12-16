@@ -178,7 +178,7 @@ footer a{color:#8fa3ba}
 
   <div class="card">
     <details>
-      <summary data-i18n="tech.sum">它到底改了什么？（给懂的人看）</summary>
+      <summary data-i18n="tech.sum">它到底改了什么？</summary>
       <p style="margin-top:8px" data-i18n="tech.p1">
         只改 <code>SteamLibrary\steamapps\workshop\appworkshop_431960.acf</code> 里的
         <code>WorkshopItemDetails</code> 和 <code>WorkshopItemsInstalled</code> 条目：按 <code>subscribedby</code> 判断归属
@@ -276,7 +276,7 @@ footer a{color:#8fa3ba}
     'do.v4': 'Automatic backup before every write, plus a \u201cRestore acf backup\u201d button in the UI',
     'blk.p': '<b>First launch may be blocked.</b> The exe is unsigned, so Windows may show \u201cWindows protected your PC\u201d and antivirus tools may flag it. Click \u201cMore info \u2192 Run anyway\u201d. When a button opens a folder, some security suites may block it once because \u201can unknown program is calling Explorer\u201d \u2014 choose Allow. <b>The tool deletes nothing</b>; deletion is always you pressing Delete in a window. To check the file wasn\u2019t tampered with, compare the SHA256 above.',
     'blk.more': 'Details',
-    'tech.sum': 'What exactly does it change? (for the technically minded)',
+    'tech.sum': 'What exactly does it change?',
     'tech.p1': 'It edits only the <code>WorkshopItemDetails</code> and <code>WorkshopItemsInstalled</code> entries in <code>SteamLibrary\\steamapps\\workshop\\appworkshop_431960.acf</code>, deciding ownership by <code>subscribedby</code> (one value may list several accounts, comma-separated). Records owned entirely by other accounts are removed from both tables; records shared with you only have their owner field rewritten to keep you, and stay in place. Before and after the write the file is re-parsed with a strict parser (balanced brackets, no trailing symbols), then it checks that both tables lost exactly the expected entries and nothing else moved. Any mismatch aborts immediately and the file is left untouched.',
     'tech.p2': 'The cache step performs <b>no deletion</b>: it opens the downloads folder with 431960 selected, and you press Delete in Explorer. That avoids 360\u2019s anti-ransomware rule against \u201can unknown program mass-deleting pictures\u201d, and sidesteps the Recycle Bin being unavailable on removable or network drives.',
     'ft.p': 'Unofficial third-party tool, not affiliated with Valve or Wallpaper Engine \u00b7 MIT licensed',
