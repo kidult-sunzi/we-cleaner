@@ -9,10 +9,12 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--blue:#2f7de1;--blue-d:#2668bd;--ink:#1f2937;--sub:#5a6a7c;--line:#e1e7ef;--bg:#eef2f7}
 body{background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
-     line-height:1.7;padding:32px 16px 64px}
-.wrap{max-width:680px;margin:0 auto}
+     line-height:1.7;padding:36px 24px 64px}
+.wrap{max-width:1040px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+.span2{grid-column:1 / -1}
 header{text-align:center;margin-bottom:28px}
-h1{font-size:26px;letter-spacing:.5px}
+h1{font-size:30px;letter-spacing:.5px}
 .tag{color:var(--sub);font-size:14px;margin-top:8px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:16px;
       box-shadow:0 2px 10px rgba(20,40,70,.04)}
@@ -46,6 +48,23 @@ footer a{color:#8fa3ba}
   border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer;
   font-family:inherit;transition:.15s}
 #langBtn:hover{border-color:var(--blue);color:var(--blue)}
+
+/* 窄屏 / 手机：退回单列 */
+@media (max-width:820px){
+  .grid{display:block}
+  .span2{grid-column:auto}
+}
+@media (max-width:480px){
+  body{padding:20px 12px 44px}
+  h1{font-size:22px}
+  .card{padding:16px 14px;border-radius:11px}
+  .dl{font-size:15.5px;padding:13px 10px}
+  .mirror{flex-wrap:wrap}
+  .mirror a{flex:1 1 140px;min-height:40px;display:flex;align-items:center;justify-content:center}
+  .tbl{font-size:13px}
+  .tbl td:first-child{width:88px;padding-right:8px}
+  #langBtn{top:8px;right:8px;padding:5px 10px}
+}
 </style>
 </head>
 <body>
@@ -86,6 +105,8 @@ footer a{color:#8fa3ba}
     </div>
   </div>
 
+  <div class="grid">
+
   <div class="card">
     <h2 data-i18n="use.h2">怎么用</h2>
     <ol class="steps">
@@ -117,7 +138,7 @@ footer a{color:#8fa3ba}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card span2">
     <h2 data-i18n="off.h2">官方也有个开关：它管什么、不管什么</h2>
     <p style="margin-top:0" data-i18n="off.p">
       Steam 2023 年底给创意工坊加了个「不本地安装」的勾选：
@@ -176,7 +197,7 @@ footer a{color:#8fa3ba}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card span2">
     <details>
       <summary data-i18n="tech.sum">它到底改了什么？</summary>
       <p style="margin-top:8px" data-i18n="tech.p1">
@@ -194,6 +215,8 @@ footer a{color:#8fa3ba}
         「陌生程序批量删图片」，也避开了移动硬盘/网络盘上回收站不可用的问题。
       </p>
     </details>
+  </div>
+
   </div>
 
   <footer>
